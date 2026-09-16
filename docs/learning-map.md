@@ -12,7 +12,7 @@
 | P2 규칙 베이스라인 | 8h | rules.py + 하한 3종 | 4지표 × 6모델 표 |
 | P3 Pipeline·누수테스트 | 12h | features.py, tests/test_no_leak.py | assert 4종 통과 |
 | P4 회귀 | 10h | α 스윕(계수+RMSE 한 Figure) | Lasso α=100 실패가 보이게 |
-| P5 분류 | 12h | LR Ablation, confusion, ROC(값 각인) | 0.8785 / AUC 0.9505 재현 |
+| P5 분류 | 12h | LR Ablation, confusion, ROC(값 각인) | 0.8785 / AUC 0.9505 재현 (test n=2,000·seed 42) |
 | P6 앙상블 | 10h | RF + GridSearch(12), importance+3줄 | CV 0.9475 / test 0.9418 |
 | P7 보고서·리스크 | 8h | README(비교표·비용·누수근거·제약) | '역산≠예측' 문장 포함 |
 | P8 리팩·재현·자가채점 | 5h | run_all.py, check_mission.py | ALL PASS |
