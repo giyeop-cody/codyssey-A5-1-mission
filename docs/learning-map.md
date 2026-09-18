@@ -43,10 +43,10 @@
 | A5-1-T10 | 리스크·윤리 서술 | README | "라벨이 소득을 본다"(r=0.728), "역산≠예측" 2문장 | 5 | T8 | ☐ |
 | A5-1-T11 | 재현·자가채점 | `check_mission.py` | 2회 실행 지표 문자열 동일 + 무작위 예측 AUC≈0.5 자기검증 | 4 | T10 | ☐ |
 
-## 4. 위험 · Plan B (studylog 04-plan에서)
+## 4. 위험 · Plan B (studylog 04-plan 의 원본 표를 그대로 옮긴 것)
 
-| 위험 | 대응 |
-|---|---|
+| 위험 | 신호 | 대응 |
+|---|---|---|
 | imblearn 미설치 | ImportError | class_weight+threshold. README에 '환경 제약'(실측 사실) |
 | GridSearch 폭주 | 100조합×5fold×10k | 3000건 coarse → top3만 전체. (요구 ≤100 조합) |
 | 시간 초과 | P6 지연 | XGB·보너스 삭제. P3·P5 유지(채점 중심) |
