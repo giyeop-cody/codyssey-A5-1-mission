@@ -19,32 +19,129 @@
 > 🔒 = 비공개 레포. 상태·pin 커밋은 연결 카드와 `PROGRESS.md` 에 있다. 이 표는 2026-09-27 기준이며 미션 원문 3종은 원본 데이터라 진행 상태를 쓰지 않는다.
 <!-- codyssey-links:end -->
 
-- 학습·계획·결정 기록: [codyssey-A5-1-studylog](https://github.com/giyeop-cody/codyssey-A5-1-studylog)
-- 이 레포의 일정·게이트: [`docs/learning-map.md`](docs/learning-map.md) (hub에서 발췌·자동 생성)
-- 과정 전체: [codyssey-A-studylog-hub](https://github.com/giyeop-cody/codyssey-A-studylog-hub)
+- 학습·계획·결정 기록: [codyssey-A5-1-studylog](https://github.com/giyeop-cody/codyssey-A5-1-studylog) 🔒 (probe·계획·결정 로그가 이 레포의 선행 문서다)
+- 이 레포의 일정·게이트: [`docs/learning-map.md`](docs/learning-map.md) (hub에서 발췌·자동 생성 — 손으로 갱신하지 않는다)
+- **이 README 의 모든 숫자는 `reports/*.json` 에 있고, 그 파일은 `scripts/run_all.py` 가 만든다(손으로 채운 숫자는 없다 — `scripts/cross_check_readme.py` 가 전수 대조한다).**
+- 완전한 표: [`reports/analysis.md`](reports/analysis.md)
 
 ## 실행
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q                 # 기본: 미구현 게이트는 skip
-MISSION_STRICT=1 python -m pytest -q  # 제출 직전: skip도 실패로 본다
+python data_gen.py                    # 미션 원본 생성기 → ./finance_data.csv (직접 실행 시)
+python scripts/run_all.py             # data/ 자동 생성 + reports/*.json · figures/*.png · analysis.md (실측 ~100s)
+python scripts/record_gates.py        # reports/gates.json — 게이트 판정은 여기서 계산된다(사람이 선언하지 않음)
+python scripts/check_mission.py       # 미션 원문 조항 + 자체 규율 자가채점 (미달 시 exit 1)
+python scripts/cross_check_readme.py  # README 숫자를 reports/*.json 과 전수 대조
+python -m pytest -q                   # 게이트 4 + 레포 꼴 4 + 누수·규율 10 = 18 passed
+MISSION_STRICT=1 python -m pytest -q  # 제출 직전: skip 도 실패로 본다 (동일 18 passed)
 ```
 
-## 상태
+`data/`·`*.csv` 는 git 추적 대상이 아니다(`.gitignore`). 클론 직후 `pytest` 를 돌리면 테스트가 `data/finance_data.csv` 를 자동 생성해 진행한다(시드 고정 → 항상 같은 csv, sha256 은 `reports/data_facts.json` 에 기록).
 
-- 태스크 11개 중 완료(☑) **0** · 진행(◐) **0** · 남은 것 **11**
-- 게이트 4개 → `tests/test_gates.py` 가 1게이트 1함수다.
+## 개요 — 이 미션의 실체는 "모델링"이 아니라 "파이프라인 규율"
 
-## 규칙
+시중은행 신용리스크 시나리오에서 **규칙 기반 베이스라인 → Ridge/Lasso 회귀 → 로지스틱 분류 → RandomForest 앙상블**을 하나의 파이프라인으로 만들고, 다음을 정량으로 남긴다.
 
-1. 리포트에 적는 숫자는 이 레포가 실행해 만든 파일에서만 복사한다.
-2. 명세 최소치 미달은 감추지 않고 아래 표로 남긴다.
-3. `git status`에 데이터(csv·원본 이미지)가 보이면 즉시 `.gitignore`로 보낸다.
+1. **하한과의 정직한 비교** — 규칙(6규칙 점수제)은 acc 0.5516 로 "아무것도 안 하고 전원 거절"(0.8799)보다 나쁘다. 이는 규칙의 무가치가 아니라 **비용함수 없는 임계값**의 대가다(임계 스윕 4→7 에서 acc 0.5516→0.8955 회복이 그 증거).
+2. **누수 규율의 증명** — 스케일러·임퓨터·분할·csv 4종을 assert 로 제출하고, "전체 데이터에 fit 하면 검사에 걸린다"는 구분력까지 실측한다(누수 실험: AUC 0.9505 vs 0.9505, +0.1bp — iid 분할에서는 차이가 거의 없다는 것도 결과다).
+3. **같은 데이터, 두 문제** — 회귀(credit_score)와 분류(is_overdue)에서 지표·모델·해석이 어떻게 달라지는지. Ridge RMSE 29.37 ≈ 생성 노이즈 σ=30 의 이론 하한("더 잘할 데가 없다"), 분류 AUC 0.9505 는 "예측력"이 아니라 **생성식의 역산**이다.
+
+데이터: 미션 제공 `data_gen.py` 를 **한 글자도 수정하지 않고** 사용(sha256 기록). 10,000행 × 8열, 연체율 **12.01%**(명세 "약 10~15%" 안), credit_score 78~676(clip 상·하한 도달 0.00% — "clip 이 상관을 깎는다"는 가설은 실측으로 기각된 스터디로그 기록 참조).
+
+## 성능 비교표 (베이스라인 vs ML — 요구 2·3)
+
+| 모델 | 평가 | Acc | Prec | Rec | F1 | AUC | TN,FP,FN,TP |
+|---|---|---|---|---|---|---|---|
+| 전원 승인(하한) | test 2,000 | 0.1200 | 0.1200 | 1.0000 | 0.2143 | – | 0,1760,0,240 |
+| 전원 거절(하한) | test 2,000 | 0.8800 | 0.0000 | 0.0000 | 0.0000 | – | 1760,0,240,0 |
+| 무작위 | test 2,000 | 0.4920 | 0.1128 | 0.4708 | 0.1820 | 0.4810 | – |
+| 규칙(6규칙·임계4) | 전체 10,000 | 0.5516 | 0.2058 | 0.9559 | 0.3386 | – | – |
+| 규칙(6규칙·임계4) | test 2,000 | 0.5645 | 0.2119 | 0.9667 | 0.3476 | – | – |
+| 전원 거절(하한·G1 짝) | 전체 10,000 | 0.8799 | – | – | – | – | – |
+| LR class_weight=None | test 2,000 | 0.9205 | 0.7077 | 0.5750 | 0.6345 | 0.9505 | 1703,57,102,138 |
+| LR class_weight='balanced' | test 2,000 | 0.8785 | 0.4965 | 0.8750 | 0.6335 | 0.9505 | 1547,213,30,210 |
+| LR balanced + threshold 0.30 | test 2,000 | 0.8175 | 0.3921 | 0.9458 | 0.5543 | – | 1408,352,13,227 |
+| RF + GridSearch(12조합) | test 2,000 | – | – | – | – | 0.9418 | – |
+
+- 분할: 8:2 stratified, `random_state=42`, test 2,000(양성 240) — 규칙은 학습이 없는 모델이므로 전체 10,000 평가를 기본으로 하되, test 2,000 짝도 같이 둔다(G1 은 같은 모집단 비교: 0.5516 < 0.8799).
+- **규칙의 비대칭 고지**: 규칙 판단 재료 6개에 `credit_score`(라벨의 파생 원천)가 포함된다 — "은행이 이미 보유한 점수"라는 정책 입력. ML 은 원본 6피처만 쓴다. 그래도 ML 이 acc·F1 모두 우위다.
+- 임계값 스윕(전체 10,000): 임계 4→7 에서 거절율 55.8%→8.6%, acc 0.5516→0.8955(rec 0.9559→0.4230). **거절율이라는 밸브**가 acc 를 결정한다 — 전원거절 하한(0.8799)을 넘으려면 거의 아무도 거절하지 말아야 한다는 게 이 표의 진짜 결론.
+
+### 불균형 처리와 비용 (G3)
+
+class_weight None → balanced: **acc 0.9205→0.8785, FN 102→30, FP 57→213**, AUC 0.9505 불변(4자리 — 가중치는 순위를 안 바꾸고 결정경계만 옮긴다). 임계값 0.5→0.30 이동은 같은 곡선 위의 작동점 이동이다(1408,352,13,227).
+
+정확도 4.2%p 로 놓친 연체자 72명(71%)을 구매하고 건전 고객 거절 156건을 추가했다. **손익분기(역산): L/C = 156/72 ≈ 2.17** — FN 1건 손실이 FP 1건 기회손실의 2.17배 이상이면 balanced 채택. 비용 시나리오(L=C 기준, `reports/metrics.json` 비용 블록): L/C=1 → None(159 vs 243), L/C=2.17 → 동일(손익분기), L/C≥3 → balanced.
+
+### 회귀 — Ridge/Lasso α 스윕 (G4, 요구 4-회귀)
+
+| α | Ridge RMSE | Lasso RMSE | Lasso 계수(소득/연체/부채) |
+|---|---|---|---|
+| 0.01 | 29.37 | 29.37 | 57.82 / −36.05 / −28.81 |
+| 0.1 | 29.37 | 29.36 | 57.73 / −35.96 / −28.72 |
+| 1 | 29.37 | 29.38 | 56.86 / −35.06 / −27.83 |
+| 10 | 29.37 | 33.69 | 48.06 / −26.08 / −19.00 |
+| 100 | 29.37 | **78.68** | **0 / 0 / 0** |
+
+- Ridge(α=1): **RMSE 29.37 · MAE 23.27 · R² 0.8607** (요구 "RMSE/MAE/R² 중 2개 이상" → 3개 전부). Ridge 는 5개 α에서 RMSE 불변 — "규제에 강한" 이유는 피처가 6개뿐인 희소 문제가 아니기 때문.
+- Lasso α=100: **계수 전부 0**(평균만 쓰는 모델) → RMSE 78.68. 규제가 모델을 죽이는 지점을 그래프([`figures/01_alpha_path.png`](figures/01_alpha_path.png))에서 지우지 않는다.
+- 이론 하한: 생성 노이즈 σ=30 → RMSE≈30 이면 최적. **29.37 ≈ 하한** — "더 잘할 데가 없다"를 숫자로 말한다.
+
+### 앙상블 — RF + GridSearchCV (요구 4-앙상블)
+
+- 탐색: RandomForestClassifier, **12조합**(n_estimators [100,200] × max_depth [None,6,12] × min_samples_leaf [1,5] — 미션 권고 ≤100 준수), scoring=roc_auc.
+- **채택 프로토콜 B(탐색은 train 8,000만, 5-fold)**: CV best **0.9478** → test AUC **0.9418**(격차 0.0060).
+- 프로토콜 A(스터디로그 probe E5 재현 — 전체 10,000 탐색·cv=3): CV best 0.9475 → test AUC 0.9418. 탐색에 test 를 포함시키는 건 하이퍼파라미터 선택의 누수라 원칙적으로 B 를 채택했다. 이번 경우 두 프로토콜이 같은 파라미터({max_depth 6, min_samples_leaf 5, n_estimators 200})를 골라 결과가 우연히 같다 — "차이가 없다"도 측정된 사실로 기록한다.
+
+**특징중요도 해석 3줄** ([`figures/04_importance.png`](figures/04_importance.png)) — annual_income 0.5114 > overdue_count_6m 0.2526 > debt_ratio 0.1711 > spending_score 0.0279 > age 0.0232 > credit_card_count 0.0137:
+
+1. 상위 3개(annual_income, overdue_count_6m, debt_ratio)는 라벨 생성식의 3개 항(income/100×3, overdue×50, debt×100)과 그대로 대응한다 — 모델이 '발견'한 게 아니라 생성 규칙을 '복원'한 것이다.
+2. 생성식에 없는 spending_score·age·credit_card_count 는 중요도가 크게 낮다(노이즈 항) — 트리가 노이즈를 신호로 착각하지 않았다는 뜻에서만 의미가 있다.
+3. 따라서 AUC 0.95는 예측력이 아니라 **'라벨이 소득을 본다'**(소득-점수 상관 0.728)는 생성 구조의 역산 성공이다. 역산≠예측: 실데이터에서 이 숫자가 나오면 오히려 누수를 의심해야 한다.
+
+### 누수 규율 (G2, 요구 3)
+
+- 전처리는 `ColumnTransformer`(수치형: median 대치 → StandardScaler) + `Pipeline` 로 모듈화. **fit 은 전부 Pipeline 안에서 train 에만** — 이를 주장이 아니라 `tests/test_no_leak.py` 의 assert 4종(스케일러·임퓨터 통계 / 시드·분할 재현 / csv 미추적)이 산 채로 검사하고, "의도로 전체에 fit 하면 검사가 실패한다"는 구분력까지 확인한다.
+- Pipeline 5-fold CV ROC-AUC = **0.9534 ± 0.0023**(fold 별 0.9511~0.9573) — 접기마다 전처리는 그 접기의 train 에만 fit.
+- 무작위 점수 AUC 0.4810(기대 ≈0.5) — 지표 파이프라인의 자기검증.
+
+### 보너스 3종
+
+1. **Custom Transformer** — `IncomeBucket`(소득 q-분위 버킷): 경계가 train 분위수로만 만들어짐을 실측(train 경계 [3657.75, 4998.0, 6346.0] ≠ 전체 경계 [3657.0, 4992.0, 6351.25]). 모델 입력엔 넣지 않는다(라벨 생성식 지배 피처의 재주입은 '임의 수정'과 같은 해석 위험 — 스터디로그 결정 1).
+2. **모듈화** — 전 과정이 `src/` 7모듈 + `scripts/` 4스크립트로 분리(.py 만으로 재현).
+3. **Learning Curve** ([`figures/05_learning_curve.png`](figures/05_learning_curve.png)) — LR 갭 0.0005(train·valid 사실상 동일 → 편향 지배), RF 갭 0.0185(트리의 분산이 작게 존재). 두 곡선 다 완만히 상승 중.
+
+## 재현성
+
+- 시드 42 단일 출처(`config.py`), data_gen.py·finance_data.csv sha256 기록(`reports/data_facts.json`), `run_all.py` 재실행 시 reports/*.json 이 바이트 단위로 동일(숫자 드리프트 0).
+- 환경: python 3.13 / scikit-learn 1.6.1 / numpy 2.3.5 / pandas 2.2.3.
+
+## 제약 (환경 실측, 숨기지 않는다)
+
+- **imblearn(SMOTE) 미설치·xgboost 미설치**(실측) → 불균형은 `class_weight='balanced'`+임계값 이동으로, 부스팅은 RandomForest로 대체. 미션 조항이 '또는' 이라 요구는 충족되며, 대체 사유를 이렇게 명시한다.
+- **범주형 인코딩 충돌**: 명세는 "범주형 변수는 인코딩"을 요구하지만 미션 생성기는 수치 6열만 만든다. `build_preprocessor` 의 범주형 분기는 존재하고 합성 데이터로 동작을 입증하지만(`tests/test_no_leak.py`), 이 데이터에서는 활성 분기가 아니다 — 명세 결함으로 기록한다.
 
 ## 갭 표 (명세 요구 vs 현재)
 
 | 요구 | 현재 | 부족분 | 계획 |
 |---|---|---|---|
-| (구현하며 채운다. 비워두면 '미검증'으로 취급) | | | |
+| 범주형 변수 인코딩(요구 3) | 분기 구현+동작 입증, 데이터에 범주형 컬럼 없음 | 데이터 자체가 결함(생성기 수정 금지) | 갭으로 기록만 |
+| SMOTE 또는 class_weight(요구 4) | class_weight='balanced' 채택(+임계값 이동) | imblearn 미설치(실측) | 대체 사유 명시로 충족 |
+| XGBoost 또는 RF(요구 4) | RF + GridSearchCV 12조합 | 없음('또는' 조항) | — |
+| 스터디로그 07 가이드의 하한 표 숫자 | 전원승인 f1 0.2143(가이드 0.2144→반올림 오류), test 전원거절 혼동 1760,0,240,0(가이드 1759→오타), acc 0.8800(가이드 0.8799→전체모집단 숫자 혼입) | 없음 — 이 레포 실측값으로 정정 | studylog 에 정정 기록 |
+| probe E5 의 GridSearch 프로토콜 | 전체 데이터 탐색(누수 소지) → train 만 탐색으로 수정(B), probe 프로토콜은 A 로 재현 보존 | 없음 | 아래 상태 참조 |
 
+## 상태 (2026-10-07)
+
+- 게이트 **4/4 PASS**(`reports/gates.json`: G1 하한 동시 표기 · G2 누수 규율+Pipeline CV · G3 비용 동시 표기 · G4 Lasso 실패 노출) — 판정은 `scripts/record_gates.py` 가 reports 에서 계산
+- 자가채점 `scripts/check_mission.py` 원문·자체 전부 PASS · `cross_check_readme.py` 전수 대조 PASS · `pytest` **18 passed**(MISSION_STRICT 모드 포함 동일, skip 0)
+- 학습맵 태스크 A5-1-T1~T11 완료(태스크 보드는 허브 `docs/03-task-board.md`, 이 레포 `docs/learning-map.md` 는 발췌본 — 손으로 갱신하지 않는다)
+- 구현: `data_gen.py`(미션 원본) + `config.py` + `src/` 7모듈 + `tests/` 2종 + `scripts/` 4종 · 산출물 `reports/` 9종 · `figures/` 5장
+- **공식 완료는 미확인**: 여기 적힌 '통과'는 이 레포의 코드와 자체 검사 결과이고, Codyssey 공식 평가 결과는 이 레포가 접근할 수 없다.
+
+## 규칙
+
+1. 리포트에 적는 숫자는 이 레포가 실행해 만든 파일에서만 복사한다.
+2. 명세 최소치 미달은 감추지 않고 위 갭 표로 남긴다.
+3. `git status`에 데이터(csv·원본 이미지)가 보이면 즉시 `.gitignore`로 보낸다.

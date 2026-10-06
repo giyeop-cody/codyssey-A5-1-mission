@@ -1,0 +1,71 @@
+{
+  "데이터": {
+    "행": 10000,
+    "열": 8,
+    "양성_수": 1201,
+    "연체율": 0.1201,
+    "컬럼": [
+      "age",
+      "annual_income",
+      "spending_score",
+      "debt_ratio",
+      "credit_card_count",
+      "overdue_count_6m",
+      "credit_score",
+      "is_overdue"
+    ]
+  },
+  "credit_score": {
+    "min": 78.0,
+    "max": 676.0,
+    "mean": 374.998,
+    "clip_상한_도달률": 0.0,
+    "clip_하한_도달률": 0.0
+  },
+  "상관계수": {
+    "age": -0.018020799708493254,
+    "annual_income": 0.7283192822360233,
+    "spending_score": 0.0019066781162134577,
+    "debt_ratio": -0.36955921204889053,
+    "credit_card_count": 0.013588609849458711,
+    "overdue_count_6m": -0.4466830472559868
+  },
+  "라벨_문턱": 292.0,
+  "조건부_연체율": 0.8038821954484605,
+  "분할_구성": {
+    "train": 8000,
+    "test": 2000,
+    "test_양성": 240
+  },
+  "해시": {
+    "data_gen.py": "12a54b54c21c523734af8a2dc1f5041217c199503185059d1da2db5387b9dc8a",
+    "finance_data.csv": "4ddf83dd154ee23bb2374a2bbc1aa56d537ef7ad5114c2f162078756542fe1a2"
+  },
+  "환경": {
+    "python": "3.13.14",
+    "sklearn": "1.6.1",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "imblearn": false,
+    "xgboost": false
+  },
+  "IncomeBucket_시연": {
+    "train_경계": [
+      3657.75,
+      4998.0,
+      6346.0
+    ],
+    "전체_경계": [
+      3657.0,
+      4992.0,
+      6351.25
+    ],
+    "test_버킷별_수": {
+      "b0": 502,
+      "b1": 511,
+      "b2": 477,
+      "b3": 510
+    },
+    "원핫_출력_차원": 10
+  }
+}
