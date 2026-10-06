@@ -60,6 +60,22 @@ def sweep(df) -> dict:
         ]
     ).fit(Xtr, ytr)
 
+    # 미션 최종결과물 2의 '출력: 0~1000 범위의 신용 점수 예측값' — 범위 준수를 실측으로 보인다
+    pred10 = ridge10.predict(Xte)
+    pred_samples = [
+        {
+            "고객": int(i),
+            "실측_점수": float(yte.loc[i]),
+            "예측_점수": float(p),
+        }
+        for i, p in zip(list(Xte.index[:5]), pred10[:5])
+    ]
+    pred_range = {
+        "min": float(pred10.min()),
+        "max": float(pred10.max()),
+        "범위_0_1000_준수": bool(pred10.min() >= 0 and pred10.max() <= 1000),
+    }
+
     row100 = rows[-1]
     lasso100_maxabs = max(abs(v) for v in row100["Lasso_계수"].values())
 
@@ -76,6 +92,8 @@ def sweep(df) -> dict:
         "Ridge_1.0": {
             **reg_metrics(yte, ridge10.predict(Xte)),
             "계수": _coef_dict(ridge10),
+            "예측값_범위": pred_range,
+            "예측_샘플": pred_samples,
         },
         "Lasso_알파0.01": {
             **reg_metrics(yte, lasso_best.predict(Xte)),

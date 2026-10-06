@@ -117,7 +117,7 @@ def main() -> None:
 
     print("\n[run_all] 요약")
     print(f"  연체율 {f['데이터']['연체율']:.4f} · test 양성 {m['분할']['test_양성']}")
-    print(f"  G1 규칙(전체) acc {m['규칙']['전체']['acc']:.4f} < 전원거절 {m['전원거절_전체데이터']['acc']:.4f}")
+    print(f"  G1 규칙(전체) acc {m['규칙']['전체']['acc']:.4f} < 전원승인(다수클래스) {m['전원승인_전체데이터']['acc']:.4f}")
     print(f"  G3 acc {m['LR']['class_weight_None']['acc']:.4f}→{m['LR']['class_weight_balanced']['acc']:.4f}"
           f" · FN {m['비용']['FN_None']}→{m['비용']['FN_balanced']}"
           f" · FP {m['비용']['FP_None']}→{m['비용']['FP_balanced']}"

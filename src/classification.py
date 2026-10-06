@@ -70,7 +70,11 @@ def run(df) -> dict:
         == round(out_lr["class_weight_balanced"]["auc"], 4)
     )
 
-    # ── 하한 3종 + 전원거절(전체 데이터) — G1 의 짝 ─────────────────────────
+    # ── 하한 3종 + 전원 승인(다수클래스·전체 데이터) — G1 의 짝 ───────────────
+    # 라벨 의미(2026-10-07 재검증 정정): y=1=연체 → 예측 1='연체 예측=거절', 예측 0='정상 예측=승인'.
+    #   전원 승인 = 전부 0 예측(아무도 거절 안 함·다수클래스 전략) → acc 0.88
+    #   전원 거절 = 전부 1 예측(모두 거절) → acc 0.12
+    # 스터디로그 07 가이드 표에서 두 이름이 뒤바뀐 채 계승되어 있었음(숫자는 같고 라벨만 전도).
     n_te = len(yte)
     ones = np.ones(n_te, dtype=int)
     zeros = np.zeros(n_te, dtype=int)
@@ -79,12 +83,28 @@ def run(df) -> dict:
     score_rand = rng.uniform(size=n_te)
 
     lower = {
-        "전원승인": clf_metrics(yte, ones),
-        "전원거절": clf_metrics(yte, zeros),
+        "전원승인": clf_metrics(yte, zeros),
+        "전원거절": clf_metrics(yte, ones),
         "무작위": clf_metrics(yte, pred_rand, score=score_rand),
     }
-    # G1 은 '규칙(전체 10,000) vs 전원거절(전체 10,000)' — 같은 모집단끼리 비교한다.
+    # G1 은 '규칙(전체 10,000) vs 전원 승인(다수클래스·전체 10,000)' — 같은 모집단끼리 비교한다.
     lower_all = clf_metrics(y_all, np.zeros(len(y_all), dtype=int))
+
+    # 연체 확률(0~1) 출력 샘플 — 미션 최종결과물 3의 '출력: 연체 확률 (0~1)' 을 눈에 보이게
+    proba_sample = []
+    for i, p in zip(list(Xte.index[:5]), proba_bal[:5]):
+        proba_sample.append(
+            {
+                "고객": int(i),
+                "age": int(df.loc[i, "age"]),
+                "annual_income": float(df.loc[i, "annual_income"]),
+                "debt_ratio": float(df.loc[i, "debt_ratio"]),
+                "overdue_count_6m": int(df.loc[i, "overdue_count_6m"]),
+                "연체확률": float(p),
+                "판정(0.5)": "거절" if p >= 0.5 else "승인",
+                "실제": "연체" if int(yte.loc[i]) == 1 else "정상",
+            }
+        )
 
     # ── 규칙 베이스라인(전체 = probe E1 규약) + test 버전(비교표용 동일 모집단) ─
     rule_full = rules_mod.rule_report(df, y_all)
@@ -156,7 +176,8 @@ def run(df) -> dict:
             "test_양성": int(np.asarray(yte).sum()),
         },
         "하한": lower,
-        "전원거절_전체데이터": {"acc": lower_all["acc"], "모집단": "전체 10,000"},
+        "전원승인_전체데이터": {"acc": lower_all["acc"], "모집단": "전체 10,000 (다수클래스=0예측)"},
+        "예측확률_샘플": proba_sample,
         "규칙": {**rule_full, "test": rule_test, "스윕": sweep},
         "LR": out_lr,
         "비용": {
