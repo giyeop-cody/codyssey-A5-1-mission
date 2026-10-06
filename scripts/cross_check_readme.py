@@ -1,0 +1,82 @@
+"""README 의 숫자를 reports/*.json 에서 재구성해 전수 대조한다.
+
+목적: README 에 손으로 쓴 숫자가 하나라도 이 레포의 실행 결과와 어긋나면 붉어진다.
+(스터디로그 원칙: '리포트에 적는 모든 숫자는 이 레포가 실행해서 만든 파일에서만 복사한다')
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+REP = ROOT / "reports"
+
+
+def j(name: str):
+    return json.loads((REP / name).read_text(encoding="utf-8"))
+
+
+def m(x: float, n: int = 4) -> str:
+    return f"{x:.{n}f}"
+
+
+def expected_strings() -> dict[str, str]:
+    met, reg, ens, facts = j("metrics.json"), j("regression.json"), j("ensemble.json"), j("data_facts.json")
+    lr_n = met["LR"]["class_weight_None"]
+    lr_b = met["LR"]["class_weight_balanced"]
+    c = met["비용"]
+    b = ens["프로토콜B_train만_cv5_채택"]
+    r_full = met["규칙"]["전체"]
+    r10 = reg["Ridge_1.0"]
+    top1 = b["importance"]["순위"][0]
+
+    return {
+        "연체율(%)": f"{facts['데이터']['연체율']*100:.2f}%",
+        "규칙 acc": m(r_full["acc"]),
+        "규칙 prec": m(r_full["prec"]),
+        "규칙 rec": m(r_full["rec"]),
+        "규칙 f1": m(r_full["f1"]),
+        "전원거절(전체) acc": m(met["전원거절_전체데이터"]["acc"]),
+        "전원거절(test) acc": m(met["하한"]["전원거절"]["acc"]),
+        "전원승인(test) acc": m(met["하한"]["전원승인"]["acc"]),
+        "LR None acc": m(lr_n["acc"]),
+        "LR None rec": m(lr_n["rec"]),
+        "LR balanced acc": m(lr_b["acc"]),
+        "LR balanced rec": m(lr_b["rec"]),
+        "LR balanced f1": m(lr_b["f1"]),
+        "LR AUC": m(lr_b["auc"]),
+        "FN·FP 이동": f"FN {c['FN_None']}→{c['FN_balanced']}, FP {c['FP_None']}→{c['FP_balanced']}",
+        "손익분기": f"{c['FP증가']}/{c['FN절감']} ≈ {m(c['손익분기_L_over_C'], 2)}",
+        "Pipeline CV": f"{m(met['Pipeline_CV']['auc_mean'])} ± {m(met['Pipeline_CV']['auc_std'])}",
+        "Ridge RMSE": m(r10["RMSE"], 2),
+        "Ridge MAE": m(r10["MAE"], 2),
+        "Ridge R2": m(r10["R2"]),
+        "Lasso100 RMSE": m(reg["Lasso_알파100"]["RMSE"], 2),
+        "Lasso 첫 RMSE": m(reg["스윕"][0]["Lasso_RMSE"], 2),
+        "RF CV best": m(b["CV_best_AUC"]),
+        "RF test AUC": m(b["test_AUC"]),
+        "importance 1위": f"{top1['feature']} {m(top1['importance'])}",
+        "소득 상관": m(facts["상관계수"]["annual_income"], 3),
+        "조합수": str(ens["탐색"]["조합수"]),
+    }
+
+
+def main() -> int:
+    quiet = "--quiet" in sys.argv
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    missing = {k: v for k, v in expected_strings().items() if v not in readme}
+    if missing:
+        if not quiet:
+            print("README 대조 FAIL — reports 와 어긋나는(또는 빠진) 숫자:")
+            for k, v in missing.items():
+                print(f"  {k}: '{v}' 가 README 에 없다")
+            print("손으로 숫자를 맞추지 말고, README 표를 reports 기준으로 다시 쓰라.")
+        return 1
+    if not quiet:
+        print(f"README 대조 PASS — 전부({len(expected_strings())}개) reports/*.json 에서 재구성됨")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
