@@ -1,4 +1,8 @@
 numpy>=2.0
 pandas>=2.2
+scikit-learn>=1.4
 matplotlib>=3.9
 pytest>=8
+# 환경에 없어 대체한 것(README 제약 참조 — 실측 기록):
+# imbalanced-learn>=0.12   -> class_weight='balanced' + 임계값 이동으로 대체
+# xgboost>=2.0             -> RandomForest로 대체(미션 '또는' 조항)
