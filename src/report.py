@@ -170,7 +170,7 @@ def comparison_rows(metrics: dict, ens: dict) -> list:
     """README 비교표의 원천 행 — (모델, 평가세트, Acc, Prec, Rec, F1, AUC, 혼동)."""
     rows = []
     lo = metrics["하한"]
-    rows.append(("전원 승인(하한)", "test 2,000",
+    rows.append(("전원 승인(하한·다수클래스)", "test 2,000",
                  m(lo["전원승인"]["acc"]), m(lo["전원승인"]["prec"]), m(lo["전원승인"]["rec"]),
                  m(lo["전원승인"]["f1"]), "–", ",".join(map(str, lo["전원승인"]["혼동"]))))
     rows.append(("전원 거절(하한)", "test 2,000",
@@ -185,8 +185,8 @@ def comparison_rows(metrics: dict, ens: dict) -> list:
     r_test = metrics["규칙"]["test"]
     rows.append(("규칙(6규칙·임계4)", "test 2,000",
                  m(r_test["acc"]), m(r_test["prec"]), m(r_test["rec"]), m(r_test["f1"]), "–", "–"))
-    rows.append(("전원 거절(하한·G1 짝)", "전체 10,000",
-                 m(metrics["전원거절_전체데이터"]["acc"]), "–", "–", "–", "–", "–"))
+    rows.append(("전원 승인(다수클래스·G1 짝)", "전체 10,000",
+                 m(metrics["전원승인_전체데이터"]["acc"]), "–", "–", "–", "–", "–"))
     for tag, label in (("class_weight_None", "LR class_weight=None"),
                        ("class_weight_balanced", "LR class_weight='balanced'"),
                        ("balanced_임계0.30", "LR balanced + threshold 0.30")):
@@ -234,9 +234,10 @@ def analysis_md(facts: dict, metrics: dict, reg: dict, ens: dict) -> str:
     A(comparison_md(metrics, ens))
     A("\n- 규칙 판단 재료 6개 중 `credit_score` 는 '은행 보유 점수'라는 정책 입력(라벨 파생 원천). "
       "ML 은 원본 6피처만 쓴다 — 그래도 ML 이 acc·F1 모두 우위다.\n")
-    A(f"- G1: 규칙 acc {m(metrics['규칙']['전체']['acc'])} < 전원거절 "
-      f"{m(metrics['전원거절_전체데이터']['acc'])} (같은 모집단=전체 10,000). "
-      "규칙의 실패는 '규칙의 무가치'가 아니라 **비용함수 없는 임계값**의 대가다(아래 스윕).\n")
+    A(f"- G1: 규칙 acc {m(metrics['규칙']['전체']['acc'])} < 전원 승인(다수클래스) "
+      f"{m(metrics['전원승인_전체데이터']['acc'])} (같은 모집단=전체 10,000; 0예측=아무도 거절 안 함). "
+      "규칙의 실패는 '규칙의 무가치'가 아니라 **비용함수 없는 임계값**의 대가다(아래 스윕). "
+      "※ 라벨 정정(2026-10-07): 스터디로그 표기 '전원거절 0.8799'는 이름이 전도된 것 — 0.8799는 전원 **승인**의 값이다.\n")
 
     A("\n### 규칙 임계값 스윕(다이얼 실험, 전체 10,000)\n")
     A("| 임계 | 거절율 | Acc | Prec | Rec | F1 |\n|---|---|---|---|---|---|\n")
@@ -256,6 +257,13 @@ def analysis_md(facts: dict, metrics: dict, reg: dict, ens: dict) -> str:
     A("\n| L/C | 비용(None) | 비용(balanced) | 더 저렴 |\n|---|---|---|---|\n")
     for s in c["시나리오"]:
         A(f"| {s['L_over_C']} | {s['비용_None']} | {s['비용_balanced']} | {s['더_저렴']} |\n")
+
+    A("\n### 연체 확률(0~1) 출력 샘플 — 미션 최종결과물 3\n")
+    A("| 고객 | 나이 | 소득(만원) | 부채비율 | 연체6m | 연체확률 | 판정(0.5) | 실제 |\n")
+    A("|---|---|---|---|---|---|---|---|\n")
+    for s in metrics["예측확률_샘플"]:
+        A(f"| {s['고객']} | {s['age']} | {s['annual_income']:.0f} | {s['debt_ratio']:.2f} | "
+          f"{s['overdue_count_6m']} | **{s['연체확률']:.4f}** | {s['판정(0.5)']} | {s['실제']} |\n")
 
     A("\n## 3. 누수 규율 (G2)\n")
     lk = metrics["누수"]
@@ -283,6 +291,12 @@ def analysis_md(facts: dict, metrics: dict, reg: dict, ens: dict) -> str:
     r10 = reg["Ridge_1.0"]
     A(f"\n- Ridge(α=1): RMSE **{m(r10['RMSE'], 2)}** · MAE {m(r10['MAE'], 2)} · R² {m(r10['R2'])} "
       "(미션 요구 'RMSE/MAE/R² 중 2개 이상' → 3개 모두 측정)\n")
+    pr = r10["예측값_범위"]
+    A(f"- 예측값 범위 **{pr['min']:.1f} ~ {pr['max']:.1f}** — 미션 최종결과물 2의 '0~1000 범위의 신용 점수 예측값' 준수"
+      f"({'True' if pr['범위_0_1000_준수'] else 'False'}, 클리핑 불필요: 데이터 타깃 범위 78~676 안에서 예측)\n")
+    A("| 고객 | 실측 점수 | 예측 점수 |\n|---|---|---|\n")
+    for s in r10["예측_샘플"]:
+        A(f"| {s['고객']} | {s['실측_점수']:.0f} | {s['예측_점수']:.1f} |\n")
     l100 = reg["Lasso_알파100"]
     A(f"- Lasso α=100: 계수 전부 0 = {l100['계수_전부0']} (최대|계수| {l100['최대절대계수']}) · "
       f"RMSE **{m(l100['RMSE'], 2)}** — 규제가 모델을 상수(평균) 모델로 죽이는 지점. "
