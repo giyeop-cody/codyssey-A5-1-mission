@@ -16,8 +16,8 @@ def metric(name):
     return json.loads(f.read_text(encoding='utf-8')) if f.exists() else None
 
 @needs()
-def test_01_G1_규칙_vs_전원거절_하한을_함께_표기():
-    """[G1] 규칙 vs **전원거절** 하한을 함께 표기 | 근거(학습기록 실측): """
+def test_01_G1_규칙_vs_전원_승인_다수클래스_하한을_함께():
+    """[G1] 규칙 vs **전원 승인(다수클래스)** 하한을 함께 표기 | 근거(학습기록 실측): """
     from conftest import gate_record
     gate_record("G1")
 

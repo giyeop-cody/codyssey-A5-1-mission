@@ -18,7 +18,6 @@ from src._common import ROOT, write_text  # noqa: E402
 FIG = ROOT / "figures"
 REP = ROOT / "reports"
 
-MAIN3 = ["annual_income", "overdue_count_6m", "debt_ratio"]
 
 
 def m(x, n=4):
@@ -29,38 +28,42 @@ def m(x, n=4):
 
 
 def fig_alpha_path(reg: dict) -> None:
+    """α 별 계수 변화 그래프(미션 요구) — 6피처 전체 경로를 Ridge/Lasso 로 나눠 그리고
+    RMSE 패널에서 Lasso 가 죽는 지점(α=100)을 지우지 않는다."""
     alphas = [r["alpha"] for r in reg["스윕"]]
     xs = np.log10(alphas)
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
+    fig, axes = plt.subplots(1, 3, figsize=(16, 4.8))
 
-    ax = axes[0]
-    for f in MAIN3:
-        ax.plot(xs, [r["Ridge_계수"][f] for r in reg["스윕"]], marker="o",
-                label=f"Ridge · {f}", lw=1.6)
-        ax.plot(xs, [r["Lasso_계수"][f] for r in reg["스윕"]], marker="x", ls="--",
-                label=f"Lasso · {f}", lw=1.4, alpha=0.85)
-    ax.axhline(0, color="gray", lw=0.8)
-    ax.annotate("Lasso alpha=100: all coefficients -> 0",
-                xy=(xs[-1], 0), xytext=(xs[-1] - 1.6, 30),
-                arrowprops=dict(arrowstyle="->", lw=0.9), fontsize=9)
-    ax.set_xlabel("log10(alpha)"); ax.set_ylabel("coefficient (standardized)")
-    ax.set_title("Coefficient paths — Ridge vs Lasso")
-    ax.legend(fontsize=7.5, ncol=2)
+    for ax, (model, key) in zip(
+        axes[:2], [("Ridge", "Ridge_계수"), ("Lasso", "Lasso_계수")]
+    ):
+        for f in FEATURES:
+            ax.plot(xs, [r[key][f] for r in reg["스윕"]], marker="o", lw=1.5, label=f)
+        ax.axhline(0, color="gray", lw=0.8)
+        ax.set_xlabel("log10(alpha)")
+        ax.set_ylabel("coefficient (standardized)")
+        ax.set_title(f"{model} coefficient paths (6 features)")
+        ax.legend(fontsize=7.5)
+    axes[1].annotate(
+        "alpha=100: all coefficients -> 0",
+        xy=(xs[-1], 0), xytext=(xs[-1] - 1.8, 34),
+        arrowprops=dict(arrowstyle="->", lw=0.9), fontsize=9,
+    )
 
-    ax = axes[1]
+    ax = axes[2]
     ax.plot(xs, [r["Ridge_RMSE"] for r in reg["스윕"]], marker="o", label="Ridge")
     ax.plot(xs, [r["Lasso_RMSE"] for r in reg["스윕"]], marker="x", ls="--", label="Lasso")
     ax.axhline(reg["노이즈_하한"]["시그마"], color="gray", ls=":", lw=1.2,
                label="noise sigma=30 (theory floor)")
     ax.annotate(m(reg["스윕"][-1]["Lasso_RMSE"], 2), xy=(xs[-1], reg["스윕"][-1]["Lasso_RMSE"]),
-                xytext=(-12, 8), textcoords="offset points", fontsize=9, fontweight="bold")
+                xytext=(-14, 6), textcoords="offset points", fontsize=9, fontweight="bold")
     ax.annotate(m(reg["스윕"][0]["Lasso_RMSE"], 2), xy=(xs[0], reg["스윕"][0]["Lasso_RMSE"]),
                 xytext=(6, -14), textcoords="offset points", fontsize=9)
     ax.set_xlabel("log10(alpha)"); ax.set_ylabel("test RMSE")
-    ax.set_title("RMSE across alpha — Lasso dies at alpha=100")
+    ax.set_title("RMSE — Lasso dies at alpha=100")
     ax.legend(fontsize=8)
 
-    fig.suptitle("Regression: credit_score (test n=%d, random_state=42)" % reg["분할"]["test"],
+    fig.suptitle("Regression: credit_score (test n=%d, random_state 42, split 8:2)" % reg["분할"]["test"],
                  fontsize=11)
     fig.tight_layout()
     fig.savefig(FIG / "01_alpha_path.png", dpi=150)
@@ -93,8 +96,8 @@ def fig_confusion(metrics: dict) -> None:
     fn_b, fp_b = lr["class_weight_balanced"]["혼동"][2], lr["class_weight_balanced"]["혼동"][1]
     be = metrics["비용"]["손익분기_L_over_C"]
     fig.suptitle(
-        f"Confusion Matrix — test n=2,000 | FN(dashed) {fn_n}->{fn_b}, FP {fp_n}->{fp_b} "
-        f"| break-even L/C = {m(be, 2)}",
+        f"Confusion Matrix — test n=2,000 | class_weight None->balanced: "
+        f"FN {fn_n}->{fn_b}, FP {fp_n}->{fp_b} | break-even L/C = {m(be, 2)}",
         fontsize=10.5,
     )
     fig.tight_layout()
@@ -283,13 +286,23 @@ def analysis_md(facts: dict, metrics: dict, reg: dict, ens: dict) -> str:
       f"{'PASS' if metrics['무작위_AUC_자기검증']['pass'] else 'FAIL'})\n")
 
     A("\n## 4. 회귀 — Ridge/Lasso α 스윕 (G4)\n")
+    A(f"- 분할: 8:2 무계층(random_state 42, test {reg['분할']['test']:,}건) — 회귀 타깃(credit_score)은 "
+      "연속형이라 sklearn 의 stratify 대상이 아니고, 명세의 'stratified 권장'은 불균형 분류(is_overdue 12%)를 "
+      "겨냥한다(분류 파이프라인은 stratify 적용 — 위 §1·§2). probe E3 규약 보존.\n")
     A("| α | Ridge RMSE | Lasso RMSE | Lasso 계수(소득/연체/부채) |\n|---|---|---|---|\n")
     for r in reg["스윕"]:
         lc = r["Lasso_계수"]
         A(f"| {r['alpha']} | {m(r['Ridge_RMSE'], 2)} | {m(r['Lasso_RMSE'], 2)} | "
           f"{lc['annual_income']:.2f} / {lc['overdue_count_6m']:.2f} / {lc['debt_ratio']:.2f} |\n")
     r10 = reg["Ridge_1.0"]
-    A(f"\n- Ridge(α=1): RMSE **{m(r10['RMSE'], 2)}** · MAE {m(r10['MAE'], 2)} · R² {m(r10['R2'])} "
+    A("\n### Ridge vs Lasso 지표 비교표 (미션 요구 'RMSE/MAE/R² 중 2개 이상 산출 및 비교표 포함')\n")
+    A("| 모델 | RMSE | MAE | R² |\n|---|---|---|---|\n")
+    A(f"| Ridge(α=1.0) | {m(r10['RMSE'])} | {m(r10['MAE'])} | {m(r10['R2'])} |\n")
+    d001 = reg["Lasso_알파0.01"]
+    A(f"| Lasso(α=0.01) | {m(d001['RMSE'])} | {m(d001['MAE'])} | {m(d001['R2'])} |\n")
+    A(f"\n- 두 모델이 사실상 동일(Ridge RMSE {m(r10['RMSE'], 2)} vs Lasso {m(d001['RMSE'], 2)}) — "
+      "피처 6개가 모두 유효신호라 L1 이 0으로 만들 항이 없다는 뜻(α=100 이 되기 전까지).\n")
+    A(f"- Ridge(α=1): RMSE **{m(r10['RMSE'], 2)}** · MAE {m(r10['MAE'], 2)} · R² {m(r10['R2'])} "
       "(미션 요구 'RMSE/MAE/R² 중 2개 이상' → 3개 모두 측정)\n")
     pr = r10["예측값_범위"]
     A(f"- 예측값 범위 **{pr['min']:.1f} ~ {pr['max']:.1f}** — 미션 최종결과물 2의 '0~1000 범위의 신용 점수 예측값' 준수"

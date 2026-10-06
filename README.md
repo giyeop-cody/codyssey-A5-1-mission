@@ -86,6 +86,8 @@ class_weight None → balanced: **acc 0.9205→0.8785, FN 102→30, FP 57→213*
 | 10 | 29.37 | 33.69 | 48.06 / −26.08 / −19.00 |
 | 100 | 29.37 | **78.68** | **0 / 0 / 0** |
 
+- Ridge(α=1) vs Lasso(α=0.01) 비교표: RMSE **29.3667 / 29.3660** · MAE **23.2739 / 23.2735** · R² **0.8607 / 0.8607** — 사실상 동일(6피처가 모두 유효신호라 α=100 전까지 L1 이 0으로 만들 항이 없다). 전체 표는 `reports/analysis.md` §4.
+- 분할: 8:2 무계층(random_state 42) — 연속 타깃은 stratify 대상이 아니고, 명세의 'stratified 권장'은 불균형 분류(is_overdue 12%)를 겨냥(분류 파이프라인은 stratify 적용).
 - Ridge(α=1): **RMSE 29.37 · MAE 23.27 · R² 0.8607** (요구 "RMSE/MAE/R² 중 2개 이상" → 3개 전부). 예측값 범위 **107.7 ~ 640.9** — 미션 최종결과물 2의 "0~1000 범위의 신용 점수 예측값" 준수(클리핑 불필요, 샘플 표는 `reports/analysis.md` §4). Ridge 는 5개 α에서 RMSE 불변 — "규제에 강한" 이유는 피처가 6개뿐인 희소 문제가 아니기 때문.
 - Lasso α=100: **계수 전부 0**(평균만 쓰는 모델) → RMSE 78.68. 규제가 모델을 죽이는 지점을 그래프([`figures/01_alpha_path.png`](figures/01_alpha_path.png))에서 지우지 않는다.
 - 이론 하한: 생성 노이즈 σ=30 → RMSE≈30 이면 최적. **29.37 ≈ 하한** — "더 잘할 데가 없다"를 숫자로 말한다.
@@ -139,7 +141,7 @@ class_weight None → balanced: **acc 0.9205→0.8785, FN 102→30, FP 57→213*
 - **재검증 정정(2026-10-07)**: 하한 라벨 전도(전원 승인↔전원 거절) 발견·수정 — 숫자·게이트 판정은 불변(독립 재계산으로 전 수치 확인). `data_gen.py` 는 미션 설명서 코드블록과 **바이트 완전일치**(재생성 csv sha256 동일)도 이때 실증.
 - 게이트 **4/4 PASS**(`reports/gates.json`: G1 하한 동시 표기 · G2 누수 규율+Pipeline CV · G3 비용 동시 표기 · G4 Lasso 실패 노출) — 판정은 `scripts/record_gates.py` 가 reports 에서 계산
 - 자가채점 `scripts/check_mission.py` 원문·자체 전부 PASS · `cross_check_readme.py` 전수 대조 PASS · `pytest` **18 passed**(MISSION_STRICT 모드 포함 동일, skip 0)
-- 학습맵 태스크 A5-1-T1~T11 완료(태스크 보드는 허브 `docs/03-task-board.md`, 이 레포 `docs/learning-map.md` 는 발췌본 — 손으로 갱신하지 않는다)
+- 학습맵 태스크 A5-1-T1~T11 ☑(태스크 보드는 허브 `docs/03-task-board.md`, 이 레포 `docs/learning-map.md` 는 발췌본 — 2026-10-07 허브 보드 갱신 후 `gen_mission_repos.py --print-map` 으로 재생성, 손으로 갱신하지 않는다)
 - 구현: `data_gen.py`(미션 원본) + `config.py` + `src/` 7모듈 + `tests/` 2종 + `scripts/` 4종 · 산출물 `reports/` 9종 · `figures/` 5장
 - **공식 완료는 미확인**: 여기 적힌 '통과'는 이 레포의 코드와 자체 검사 결과이고, Codyssey 공식 평가 결과는 이 레포가 접근할 수 없다.
 
