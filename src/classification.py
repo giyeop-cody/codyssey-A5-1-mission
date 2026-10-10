@@ -258,9 +258,8 @@ def discipline(Xtr, ytr, df) -> dict:
         ["git", *args], cwd=str(ROOT), capture_output=True, text=True
     ).stdout.split()
     data_tracked = [f for f in ls(["ls-files", "data"]) if f.strip()]
-    csv_tracked = [
-        f for f in ls(["ls-files", "--", "*.csv"]) if not f.startswith("reports/")
-    ]
+    # 10-10 리스크 해소: reports/ 예외 없이 *.csv 전부 미추적이 규율
+    csv_tracked = [f for f in ls(["ls-files", "--", "*.csv"])]
 
     # 의도 누수: 전체에 fit 한 스케일러가 검사 1에 걸리는가
     sc_leak = StandardScaler().fit(df[FEATURES])

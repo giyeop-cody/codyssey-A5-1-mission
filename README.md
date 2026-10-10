@@ -62,7 +62,7 @@ MISSION_STRICT=1 python -m pytest -q  # 제출 직전: skip 도 실패로 본다
 | LR class_weight=None | test 2,000 | 0.9205 | 0.7077 | 0.5750 | 0.6345 | 0.9505 | 1703,57,102,138 |
 | LR class_weight='balanced' | test 2,000 | 0.8785 | 0.4965 | 0.8750 | 0.6335 | 0.9505 | 1547,213,30,210 |
 | LR balanced + threshold 0.30 | test 2,000 | 0.8175 | 0.3921 | 0.9458 | 0.5543 | – | 1408,352,13,227 |
-| RF + GridSearch(12조합) | test 2,000 | – | – | – | – | 0.9418 | – |
+| RF + GridSearch(12조합) | test 2,000 | 0.9100 | 0.7273 | 0.4000 | 0.5161 | 0.9418 | 1724,36,144,96 |
 
 - 분할: 8:2 stratified, `random_state=42`, test 2,000(양성 240) — 규칙은 학습이 없는 모델이므로 전체 10,000 평가를 기본으로 하되, test 2,000 짝도 같이 둔다(G1 은 같은 모집단 비교: 0.5516 < 0.8799).
 - **규칙의 비대칭 고지**: 규칙 판단 재료 6개에 `credit_score`(라벨의 파생 원천)가 포함된다 — "은행이 이미 보유한 점수"라는 정책 입력. ML 은 원본 6피처만 쓴다. 그래도 ML 이 acc·F1 모두 우위다.
@@ -96,7 +96,7 @@ class_weight None → balanced: **acc 0.9205→0.8785, FN 102→30, FP 57→213*
 ### 앙상블 — RF + GridSearchCV (요구 4-앙상블)
 
 - 탐색: RandomForestClassifier, **12조합**(n_estimators [100,200] × max_depth [None,6,12] × min_samples_leaf [1,5] — 미션 권고 ≤100 준수), scoring=roc_auc.
-- **채택 프로토콜 B(탐색은 train 8,000만, 5-fold)**: CV best **0.9478** → test AUC **0.9418**(격차 0.0060).
+- **채택 프로토콜 B(탐색은 train 8,000만, 5-fold)**: CV best **0.9478** → test AUC **0.9418**(격차 0.0060). 비교표 RF 행은 Acc **0.9100** · Prec 0.7273 · Rec 0.4000 · F1 **0.5161**(기본 임계 0.5 기준 — LR balanced 와 같은 '보수적 작동점' 패턴: AUC 는 순위, Acc/F1 은 작동점의 값).
 - 프로토콜 A(스터디로그 probe E5 재현 — 전체 10,000 탐색·cv=3): CV best 0.9475 → test AUC 0.9418. 탐색에 test 를 포함시키는 건 하이퍼파라미터 선택의 누수라 원칙적으로 B 를 채택했다. 이번 경우 두 프로토콜이 같은 파라미터({max_depth 6, min_samples_leaf 5, n_estimators 200})를 골라 결과가 우연히 같다 — "차이가 없다"도 측정된 사실로 기록한다.
 
 **특징중요도 해석 3줄** ([`figures/04_importance.png`](figures/04_importance.png)) — annual_income 0.5114 > overdue_count_6m 0.2526 > debt_ratio 0.1711 > spending_score 0.0279 > age 0.0232 > credit_card_count 0.0137:
@@ -140,6 +140,7 @@ class_weight None → balanced: **acc 0.9205→0.8785, FN 102→30, FP 57→213*
 
 ## 상태 (2026-10-10)
 
+- **리스크 해소(2026-10-10 후속)**: ① `reports/*.csv` 2종 untrack — '*.csv 업로드 금지' 를 문자 그대로 충족하도록 `.gitignore`·assert(discipline)·`test_no_leak`·`check_mission` 을 '추적 csv 0' 으로 tightened(비교표는 run_all 이 재생성, 클론에서는 conftest bootstrap 이 재생성). ② 비교표 RF 행에 Acc/Prec/Rec/F1 실측 채움(0.9100/0.7273/0.4000/0.5161) — cross_check 대조 30→34. 숫자·게이트 불변(4/4).
 - **후속 정정(2026-10-10, A5-1 과제 검증·해소 세션)**: 산출물 `reports/` 종 수 표기 9→8(실측) · 재현성 절 바이트 동일 잣대 명확화(환경 블록은 실측 기록) · `docs/learning-map.md` 발췌 재생성(허브 보드 10-10 갱신분 T9·T11 반영 — cross 28/28→30/30 표기 해소). 숫자·게이트 불변.
 - **보강(2026-10-10, 원문 대조 재검증)**: 비교표의 규칙 AUC 를 '–' 에서 실측값(전체 0.8359·test 0.8375, 점수 0~11 을 스코어로)으로 채웠다 — 원문 최종결과물 1 '비교표(Accuracy, F1-Score, AUC)' 의 완전 충족(E8-4). rules·classification·report·cross_check(28→30 대조) 반영, run_all 2회 바이트 동일 재확인.
 - **재검증 정정(2026-10-07)**: 하한 라벨 전도(전원 승인↔전원 거절) 발견·수정 — 숫자·게이트 판정은 불변(독립 재계산으로 전 수치 확인). `data_gen.py` 는 미션 설명서 코드블록과 **바이트 완전일치**(재생성 csv sha256 동일)도 이때 실증.

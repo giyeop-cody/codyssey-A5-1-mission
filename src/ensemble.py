@@ -22,7 +22,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 from config import FEATURES, FOLDS, LC_SIZES, LR_MAX_ITER, RF_PARAM_GRID, SEED
-from src._common import clf_split
+from src._common import clf_metrics, clf_split
 from src.features import build_preprocessor
 
 
@@ -63,6 +63,8 @@ def run(df) -> dict:
     rf_b = gs_b.best_estimator_
     proba_b = rf_b.predict_proba(Xte)[:, 1]
     auc_b = float(roc_auc_score(yte, proba_b))
+    # 비교표(원문 최종결과물 1)에 RF 행의 Acc·Prec·Rec·F1 까지 채운다(10-10 리스크 해소)
+    met_b = clf_metrics(yte, rf_b.predict(Xte))
 
     # ── 프로토콜 A(재현): probe E5 그대로 — 전체 데이터 탐색(cv=3) 후 train 재적합 ──
     Xs_full = StandardScaler().fit_transform(df[FEATURES])  # probe 코드 경로 보존
@@ -144,6 +146,7 @@ def run(df) -> dict:
             "CV_best_AUC": float(gs_b.best_score_),
             "best_params": {k.replace("model__", ""): v for k, v in gs_b.best_params_.items()},
             "test_AUC": auc_b,
+            "test_metrics": met_b,
             "CV_test_격차": round(float(gs_b.best_score_) - auc_b, 4),
             "importance": imp_b,
         },

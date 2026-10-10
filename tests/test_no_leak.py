@@ -114,15 +114,15 @@ def test_3b_분할_규약_보존(split):
 
 
 def test_4_csv를_커밋하지_않는다():
-    """data/ 는 비어 있고, 추적된 csv 는 reports/ 아래만."""
+    """data/ 는 비어 있고, *.csv 는 전부 미추적(원문 '*.csv 업로드 금지' 문자 그대로 — 10-10 리스크 해소)."""
     ls = lambda args: [  # noqa: E731
         f for f in subprocess.run(
             ["git", *args], cwd=str(ROOT), capture_output=True, text=True
         ).stdout.split() if f.strip()
     ]
     assert ls(["ls-files", "data"]) == [], "data/ 아래 추적된 파일이 있다"
-    outside = [f for f in ls(["ls-files", "--", "*.csv"]) if not f.startswith("reports/")]
-    assert outside == [], f"reports/ 밖 csv 가 추적된다: {outside}"
+    tracked = ls(["ls-files", "--", "*.csv"])
+    assert tracked == [], f"추적되는 csv 가 있다: {tracked}"
 
 
 # ── 구분력(의도 누수가 걸리는가) ────────────────────────────────────────────
