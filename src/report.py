@@ -32,7 +32,7 @@ def fig_alpha_path(reg: dict) -> None:
     RMSE 패널에서 Lasso 가 죽는 지점(α=100)을 지우지 않는다."""
     alphas = [r["alpha"] for r in reg["스윕"]]
     xs = np.log10(alphas)
-    fig, axes = plt.subplots(1, 3, figsize=(16, 4.8))
+    fig, axes = plt.subplots(1, 3, figsize=(19.5, 4.8))
 
     for ax, (model, key) in zip(
         axes[:2], [("Ridge", "Ridge_계수"), ("Lasso", "Lasso_계수")]
@@ -43,10 +43,10 @@ def fig_alpha_path(reg: dict) -> None:
         ax.set_xlabel("log10(alpha)")
         ax.set_ylabel("coefficient (standardized)")
         ax.set_title(f"{model} coefficient paths (6 features)")
-        ax.legend(fontsize=7.5)
+        ax.legend(fontsize=7.5, loc="upper left", bbox_to_anchor=(1.01, 1.0))
     axes[1].annotate(
         "alpha=100: all coefficients -> 0",
-        xy=(xs[-1], 0), xytext=(xs[-1] - 1.8, 34),
+        xy=(xs[-1], 0), xytext=(-2.0, 48),
         arrowprops=dict(arrowstyle="->", lw=0.9), fontsize=9,
     )
 
@@ -54,7 +54,7 @@ def fig_alpha_path(reg: dict) -> None:
     ax.plot(xs, [r["Ridge_RMSE"] for r in reg["스윕"]], marker="o", label="Ridge")
     ax.plot(xs, [r["Lasso_RMSE"] for r in reg["스윕"]], marker="x", ls="--", label="Lasso")
     ax.axhline(reg["노이즈_하한"]["시그마"], color="gray", ls=":", lw=1.2,
-               label="noise sigma=30 (theory floor)")
+               label="noise sigma=30 (approx. floor)")
     ax.annotate(m(reg["스윕"][-1]["Lasso_RMSE"], 2), xy=(xs[-1], reg["스윕"][-1]["Lasso_RMSE"]),
                 xytext=(-14, 6), textcoords="offset points", fontsize=9, fontweight="bold")
     ax.annotate(m(reg["스윕"][0]["Lasso_RMSE"], 2), xy=(xs[0], reg["스윕"][0]["Lasso_RMSE"]),
@@ -202,6 +202,11 @@ def comparison_rows(metrics: dict, ens: dict) -> list:
     rows.append(("RF + GridSearch(12조합)", "test 2,000",
                  m(tm["acc"]), m(tm["prec"]), m(tm["rec"]), m(tm["f1"]), m(b["test_AUC"]),
                  ",".join(map(str, tm["혼동"]))))
+    t = ens["단일트리_비교_train만_cv5"]
+    tt = t["test_metrics"]
+    rows.append(("단일 트리 DecisionTree + GridSearch(6조합)", "test 2,000",
+                 m(tt["acc"]), m(tt["prec"]), m(tt["rec"]), m(tt["f1"]), m(t["test_AUC"]),
+                 ",".join(map(str, tt["혼동"]))))
     return rows
 
 
@@ -320,7 +325,7 @@ def analysis_md(facts: dict, metrics: dict, reg: dict, ens: dict) -> str:
     A(f"- Lasso α=100: 계수 전부 0 = {l100['계수_전부0']} (최대|계수| {l100['최대절대계수']}) · "
       f"RMSE **{m(l100['RMSE'], 2)}** — 규제가 모델을 상수(평균) 모델로 죽이는 지점. "
       "Ridge 는 5개 α에서 RMSE 불변(29.37±0.01)이라 '안정적'의 실체가 이 그래프에 있다.\n")
-    A(f"- 이론 하한: 생성 노이즈 σ=30 → RMSE≈30 이면 최적. Ridge {m(r10['RMSE'],2)} ≈ 하한 "
+    A(f"- 근사 하한: 생성 노이즈 σ=30 → RMSE≈30 근처가 최적. Ridge {m(r10['RMSE'],2)} ≈ 근사 하한(표본 변동 범위) "
       "('더 잘할 데가 없다'를 숫자로 말한다)\n")
 
     A("\n## 5. 앙상블 — RF + GridSearchCV(12조합 ≤ 100)\n")
@@ -328,6 +333,12 @@ def analysis_md(facts: dict, metrics: dict, reg: dict, ens: dict) -> str:
     A(f"- 탐색: {s['모델']} · {s['조합수']}조합 · param_grid {s['param_grid']} · scoring {s['scoring']}\n")
     b = ens["프로토콜B_train만_cv5_채택"]
     a = ens["프로토콜A_재현_전체데이터_cv3"]
+    t = ens["단일트리_비교_train만_cv5"]
+    A(f"- **단일 트리 비교(Q1-6)**: DecisionTree GridSearch({t['조합수']}조합, train만·5-fold) → "
+      f"CV {m(t['CV_best_AUC'])} · test AUC **{m(t['test_AUC'])}** (params {t['best_params']})\n")
+    A(f"- 판정: RF test AUC {m(b['test_AUC'])} vs 단일 트리 {m(t['test_AUC'])} vs LR(None) {m(metrics['LR']['class_weight_None']['auc'])} — "
+      f"{'RF 가 단일 트리보다 높다' if b['test_AUC'] > t['test_AUC'] else 'RF 가 단일 트리보다 높지 않다'}; "
+      f"{'RF 가 LR 보다 높다' if b['test_AUC'] > metrics['LR']['class_weight_None']['auc'] else 'RF 가 LR 보다 낮다 — 이 데이터에서 앙상블 향상은 입증되지 않았다'}.\n")
     A(f"- **B(채택 — train 8,000만 탐색·5-fold)**: CV best {m(b['CV_best_AUC'])} "
       f"({b['best_params']}) → test AUC **{m(b['test_AUC'])}** (CV−test 격차 {b['CV_test_격차']:.4f})\n")
     A(f"- A(재현 — probe 프로토콜, 전체 10,000 탐색·3-fold): CV best {m(a['CV_best_AUC'])} "

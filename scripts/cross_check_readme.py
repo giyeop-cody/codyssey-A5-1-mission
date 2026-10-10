@@ -66,6 +66,11 @@ def expected_strings() -> dict[str, str]:
         "importance 1위": f"{top1['feature']} {m(top1['importance'])}",
         "소득 상관": m(facts["상관계수"]["annual_income"], 3),
         "조합수": str(ens["탐색"]["조합수"]),
+        "단일트리 acc": m(ens["단일트리_비교_train만_cv5"]["test_metrics"]["acc"]),
+        "단일트리 prec": m(ens["단일트리_비교_train만_cv5"]["test_metrics"]["prec"]),
+        "단일트리 rec": m(ens["단일트리_비교_train만_cv5"]["test_metrics"]["rec"]),
+        "단일트리 f1": m(ens["단일트리_비교_train만_cv5"]["test_metrics"]["f1"]),
+        "단일트리 test AUC": m(ens["단일트리_비교_train만_cv5"]["test_AUC"]),
     }
 
 

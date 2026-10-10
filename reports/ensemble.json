@@ -110,6 +110,29 @@
     },
     "비고": "studylog probe E5 프로토콜 재현 — 탐색에 전체 데이터(test 포함)를 썼으므로 test_AUC 가 경미하게 낙관 편향. 학습맵 근거숫자(0.9475/0.9418)와의 정합 확인용."
   },
+  "단일트리_비교_train만_cv5": {
+    "모델": "DecisionTreeClassifier (단일 트리·GridSearch·train만 탐색·5-fold)",
+    "조합수": 6,
+    "CV_best_AUC": 0.9241091179487924,
+    "best_params": {
+      "max_depth": 6,
+      "min_samples_leaf": 1
+    },
+    "test_AUC": 0.9201148200757576,
+    "test_metrics": {
+      "acc": 0.9115,
+      "prec": 0.6492890995260664,
+      "rec": 0.5708333333333333,
+      "f1": 0.6075388026607539,
+      "혼동": [
+        1686,
+        74,
+        103,
+        137
+      ],
+      "auc": 0.9201148200757576
+    }
+  },
   "importance_해석3줄": [
     "상위 3개(annual_income, overdue_count_6m, debt_ratio)는 라벨 생성식의 3개 항(income/100×3, overdue×50, debt×100)과 그대로 대응한다 — 모델이 '발견'한 게 아니라 생성 규칙을 '복원'한 것이다.",
     "생성식에 없는 spending_score·age·credit_card_count 는 중요도가 크게 낮다(노이즈 항) — 트리가 노이즈를 신호로 착각하지 않았다는 뜻에서만 의미가 있다.",
