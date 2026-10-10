@@ -72,12 +72,19 @@ def sweep_thresholds(d: pd.DataFrame, y, thresholds=None) -> dict:
 
 
 def rule_report(d: pd.DataFrame, y) -> dict:
-    """규칙 요약 — 평가 모집단을 '전체 10,000'으로 밝힌다(G1 의 짝 규약, probe E1 과 동일)."""
+    """규칙 요약 — 평가 모집단을 '전체 10,000'으로 밝힌다(G1 의 짝 규약, probe E1 과 동일).
+
+    auc 는 판정(임계 4)이 아니라 '점수(0~11) 자체'를 스코어로 잰 분리력 —
+    원문 최종결과물 1 의 비교표(Acc·F1·AUC)에서 규칙 행까지 채우는 값(E8-4, 스터디로그).
+    """
+    from sklearn.metrics import roc_auc_score
+
     from src._common import clf_metrics
 
     pred = rule_predict(d)
     m = clf_metrics(y, pred)
     m["거절율"] = float(pred.mean())
+    m["auc"] = float(roc_auc_score(y, rule_score(d)))
     return {
         "규칙수": len(RULES),
         "임계": RULE_THRESHOLD,

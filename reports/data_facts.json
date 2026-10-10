@@ -42,11 +42,11 @@
     "finance_data.csv": "4ddf83dd154ee23bb2374a2bbc1aa56d537ef7ad5114c2f162078756542fe1a2"
   },
   "환경": {
-    "python": "3.13.14",
+    "python": "3.13.16",
     "sklearn": "1.6.1",
     "numpy": "2.3.5",
     "pandas": "2.2.3",
-    "imblearn": false,
+    "imblearn": true,
     "xgboost": false
   },
   "IncomeBucket_시연": {

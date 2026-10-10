@@ -37,6 +37,8 @@ def expected_strings() -> dict[str, str]:
         "규칙 prec": m(r_full["prec"]),
         "규칙 rec": m(r_full["rec"]),
         "규칙 f1": m(r_full["f1"]),
+        "규칙 auc(점수·전체)": m(r_full["auc"]),
+        "규칙 auc(점수·test)": m(met["규칙"]["test"]["auc"]),
         "전원승인(전체·G1) acc": m(met["전원승인_전체데이터"]["acc"]),
         "전원승인(test) acc": m(met["하한"]["전원승인"]["acc"]),
         "전원거절(test) acc": m(met["하한"]["전원거절"]["acc"]),
