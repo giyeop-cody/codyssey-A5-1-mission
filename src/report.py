@@ -184,10 +184,10 @@ def comparison_rows(metrics: dict, ens: dict) -> list:
                  m(lo["무작위"]["f1"]), m(lo["무작위"]["auc"]), "–"))
     r_full = metrics["규칙"]["전체"]
     rows.append(("규칙(6규칙·임계4)", "전체 10,000",
-                 m(r_full["acc"]), m(r_full["prec"]), m(r_full["rec"]), m(r_full["f1"]), "–", "–"))
+                 m(r_full["acc"]), m(r_full["prec"]), m(r_full["rec"]), m(r_full["f1"]), m(r_full["auc"]), "–"))
     r_test = metrics["규칙"]["test"]
     rows.append(("규칙(6규칙·임계4)", "test 2,000",
-                 m(r_test["acc"]), m(r_test["prec"]), m(r_test["rec"]), m(r_test["f1"]), "–", "–"))
+                 m(r_test["acc"]), m(r_test["prec"]), m(r_test["rec"]), m(r_test["f1"]), m(r_test["auc"]), "–"))
     rows.append(("전원 승인(다수클래스·G1 짝)", "전체 10,000",
                  m(metrics["전원승인_전체데이터"]["acc"]), "–", "–", "–", "–", "–"))
     for tag, label in (("class_weight_None", "LR class_weight=None"),
@@ -246,6 +246,10 @@ def analysis_md(facts: dict, metrics: dict, reg: dict, ens: dict) -> str:
     A("| 임계 | 거절율 | Acc | Prec | Rec | F1 |\n|---|---|---|---|---|---|\n")
     for th, s in metrics["규칙"]["스윕"].items():
         A(f"| {th} | {m(s['거절율'], 3)} | {m(s['acc'])} | {m(s['prec'])} | {m(s['rec'])} | {m(s['f1'])} |\n")
+    A(f"\n- **규칙 점수의 AUC = {m(metrics['규칙']['전체']['auc'])}(전체) / "
+      f"{m(metrics['규칙']['test']['auc'])}(test)** — 판정(임계 4)이 아니라 점수(0~11) 자체를 스코어로 잰 "
+      f"분리력. 판정 acc {m(metrics['규칙']['전체']['acc'])} 로 하한보다 나쁜 규칙도 순위 점수로는 0.84 다"
+      "(점수별 연체율이 완벽히 단조 — 규칙의 실패는 방향이 아니라 임계값이었다는 스윕 결론의 재확인, E8-4).\n")
 
     A("\n## 2. 불균형 처리와 비용 (G3)\n")
     c = metrics["비용"]

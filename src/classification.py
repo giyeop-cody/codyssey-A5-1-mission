@@ -110,6 +110,7 @@ def run(df) -> dict:
     rule_full = rules_mod.rule_report(df, y_all)
     rule_test = clf_metrics(yte, rules_mod.rule_predict(df.loc[Xte.index]))
     rule_test["거절율"] = float(rules_mod.rule_predict(df.loc[Xte.index]).mean())
+    rule_test["auc"] = float(roc_auc_score(yte, rules_mod.rule_score(df.loc[Xte.index])))
     sweep = rules_mod.sweep_thresholds(df, y_all)
 
     # ── 누수 실험(E4): 전체 fit 스케일러 vs train 만 fit ─────────────────────
