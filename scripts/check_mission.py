@@ -162,6 +162,11 @@ def main() -> int:
         f"{s['조합수']}조합 {s['param_grid']}",
     )
     check(
+        "(자체) 앙상블 판정: 단일 트리 비교군이 같은 프로토콜로 측정되어 있다(평가 Q1-6)",
+        "단일트리_비교_train만_cv5" in ens and ens["단일트리_비교_train만_cv5"]["test_AUC"] > 0,
+        spec=False,
+    )
+    check(
         "(권장) 특징중요도 그림 + 해석 3줄",
         (ROOT / "figures" / "04_importance.png").exists() and len(ens["importance_해석3줄"]) == 3,
     )

@@ -20,8 +20,9 @@ from sklearn.metrics import roc_auc_score, roc_curve
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, learning_curve
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
+from sklearn.tree import DecisionTreeClassifier
 
-from config import FEATURES, FOLDS, LC_SIZES, LR_MAX_ITER, RF_PARAM_GRID, SEED
+from config import FEATURES, FOLDS, LC_SIZES, LR_MAX_ITER, RF_PARAM_GRID, SEED, TREE_PARAM_GRID
 from src._common import clf_metrics, clf_split
 from src.features import build_preprocessor
 
@@ -132,6 +133,33 @@ def run(df) -> dict:
     for tag, d in lc.items():
         d["갭_마지막"] = round(d["train"][-1] - d["valid"][-1], 4)
 
+    # ── 단일 트리 비교군(평가 Q1-6 '단일 모델 대비 향상' 판정) — 프로토콜 B 와 같은 규약 ──
+    pipe_t = Pipeline(
+        [
+            ("prep", build_preprocessor(FEATURES)),
+            ("model", DecisionTreeClassifier(random_state=SEED)),
+        ]
+    )
+    gs_t = GridSearchCV(
+        pipe_t,
+        {f"model__{k}": v for k, v in TREE_PARAM_GRID.items()},
+        cv=StratifiedKFold(n_splits=FOLDS),
+        scoring="roc_auc",
+        n_jobs=1,
+    ).fit(Xtr, ytr)
+    pt = gs_t.best_estimator_
+    proba_t = pt.predict_proba(Xte)[:, 1]
+    met_t = clf_metrics(yte, pt.predict(Xte))
+    met_t["auc"] = float(roc_auc_score(yte, proba_t))
+    tree_cmp = {
+        "모델": "DecisionTreeClassifier (단일 트리·GridSearch·train만 탐색·5-fold)",
+        "조합수": int(np.prod([len(v) for v in TREE_PARAM_GRID.values()])),
+        "CV_best_AUC": float(gs_t.best_score_),
+        "best_params": {k.replace("model__", ""): v for k, v in gs_t.best_params_.items()},
+        "test_AUC": met_t["auc"],
+        "test_metrics": met_t,
+    }
+
     fpr_b, tpr_b, _ = roc_curve(yte, proba_b)
 
     return {
@@ -158,6 +186,7 @@ def run(df) -> dict:
             "비고": "studylog probe E5 프로토콜 재현 — 탐색에 전체 데이터(test 포함)를 썼으므로 "
             "test_AUC 가 경미하게 낙관 편향. 학습맵 근거숫자(0.9475/0.9418)와의 정합 확인용.",
         },
+        "단일트리_비교_train만_cv5": tree_cmp,
         "importance_해석3줄": 해석3줄,
         "학습곡선": lc,
         "_roc_rf": (fpr_b.tolist(), tpr_b.tolist(), auc_b),
