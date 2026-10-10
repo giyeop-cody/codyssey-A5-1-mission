@@ -49,6 +49,8 @@
 |---|---|---|
 | imblearn 미설치 | ImportError | class_weight+threshold. README에 '환경 제약'(실측 사실) |
 | GridSearch 폭주 | 100조합×5fold×10k | 3000건 coarse → top3만 전체. (요구 ≤100 조합) |
+| '임의 수정' 오해 | 파생변수 | Transformer + csv 불변 테스트로 증명 |
+| 지표가 뻔히 좋음 | AUC 0.95(CV 5폴드 0.9475 / test 0.9418) | '생성식 역산' 서술 + 피처 제거 민감도 표 |
 | 시간 초과 | P6 지연 | XGB·보너스 삭제. P3·P5 유지(채점 중심) |
 
 ## 5. 진행 규칙 (세 개만)
