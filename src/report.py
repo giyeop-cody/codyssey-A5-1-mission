@@ -198,8 +198,10 @@ def comparison_rows(metrics: dict, ens: dict) -> list:
         cmv = ",".join(map(str, d["혼동"]))
         rows.append((label, "test 2,000", m(d["acc"]), m(d["prec"]), m(d["rec"]), m(d["f1"]), auc, cmv))
     b = ens["프로토콜B_train만_cv5_채택"]
+    tm = b["test_metrics"]
     rows.append(("RF + GridSearch(12조합)", "test 2,000",
-                 "–", "–", "–", "–", m(b["test_AUC"]), "–"))
+                 m(tm["acc"]), m(tm["prec"]), m(tm["rec"]), m(tm["f1"]), m(b["test_AUC"]),
+                 ",".join(map(str, tm["혼동"]))))
     return rows
 
 

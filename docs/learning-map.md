@@ -41,7 +41,7 @@
 | A5-1-T8 | 앙상블 + GridSearch | `ensemble.py` | **실측**: 12조합 ≤100 · **채택 B(train만 탐색·cv5)** CV 0.9478→test 0.9418 · A(probe 프로토콜 재현) CV 0.9475→test 0.9418 · importance 소득 0.5114 > 연체 0.2526 > 부채 0.1711 | 8 | T7 | ☑ |
 | A5-1-T9 | xgboost/sMOTE 경로 | `docs/01` Plan B | **실측**: imblearn·xgboost 미설치 → RF·class_weight+임계값 이동으로 대체 + 사유 README 제약에 명시 (10-10 E8-3: imblearn 0.14.2 설치 후 SMOTE 실측 — class_weight balanced 와 효과 사실상 동일 확인, 산출물은 의존성 0 유지) | 2 | G2 | ☑ |
 | A5-1-T10 | 리스크·윤리 서술 | README | **실측**: "라벨이 소득을 본다"(r=0.728)·"역산≠예측" 문장 수록 + 비용 비대칭(FN=손실·FP=기회손실) 시나리오 표 | 5 | T8 | ☑ |
-| A5-1-T11 | 재현·자가채점 | `check_mission.py` | **실측**: run_all 2회 reports 바이트 동일 · 무작위 AUC 0.4810(≈0.5) 자기검증 ✓ · `check_mission.py` 원문 24/24·자체 11/11 · `cross_check_readme.py` 30/30(10-10 규칙 AUC 대조 2건 추가) · pytest 18 passed(STRICT 포함) | 4 | T10 | ☑ |
+| A5-1-T11 | 재현·자가채점 | `check_mission.py` | **실측**: run_all 2회 reports 바이트 동일 · 무작위 AUC 0.4810(≈0.5) 자기검증 ✓ · `check_mission.py` 원문 24/24·자체 11/11 · `cross_check_readme.py` 34/34(10-10 규칙 AUC 2건 + RF 4지표 대조 추가) · pytest 18 passed(STRICT 포함) | 4 | T10 | ☑ |
 
 ## 4. 위험 · Plan B (studylog 04-plan 의 원본 표를 그대로 옮긴 것)
 

@@ -63,9 +63,9 @@ def main() -> int:
         ["git", "ls-files", "--", "*.csv"], cwd=str(ROOT), capture_output=True, text=True
     ).stdout.split()
     check(
-        "csv 가 저장소에 없다(reports/*.csv 만 추적)",
-        all(f.startswith("reports/") for f in tracked_csv),
-        ",".join(tracked_csv),
+        "csv 가 저장소에 없다(*.csv 전부 미추적 — 원문 '*.csv 업로드 금지' 문자 그대로)",
+        tracked_csv == [],
+        ",".join(tracked_csv) or "(추적 csv 0)",
     )
 
     # ── 요구 2: 규칙 베이스라인 ──────────────────────────────────────────────
