@@ -131,4 +131,4 @@
 ## 8. 재현성
 - data_gen.py sha256 `12a54b54c21c523734af8a2dc1f5041217c199503185059d1da2db5387b9dc8a` · finance_data.csv sha256 `4ddf83dd154ee23bb2374a2bbc1aa56d537ef7ad5114c2f162078756542fe1a2`
 - 환경: python 3.13.16 · scikit-learn 1.6.1 · numpy 2.3.5 · pandas 2.2.3
-- imblearn(SMOTE) 설치 True · xgboost 설치 False → 불균형 처리는 class_weight='balanced'(+임계값 이동)로, 부스팅은 RandomForest로 대체(미션 '또는' 조항)
+- imblearn(SMOTE) 설치 False · xgboost 설치 False → 불균형 처리는 class_weight='balanced'(+임계값 이동)로, 부스팅은 RandomForest로 대체(미션 '또는' 조항)

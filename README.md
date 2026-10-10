@@ -120,6 +120,7 @@ class_weight None → balanced: **acc 0.9205→0.8785, FN 102→30, FP 57→213*
 ## 재현성
 
 - 시드 42 단일 출처(`config.py`), data_gen.py·finance_data.csv sha256 기록(`reports/data_facts.json`), `run_all.py` 재실행 시 reports/*.json 이 바이트 단위로 동일(숫자 드리프트 0).
+  - 잣대 명확화(10-10 검증): 바이트 동일은 **수치 필드** 기준. `data_facts.json` 의 `환경` 블록은 실측 환경을 기록하므로 비수치 필드(imblearn 유무·python 패치 버전)는 환경 따라 다를 수 있다(이 커밋 환경=imblearn 미설치 false · 10-10 커밋은 설치 환경이라 true — 두 시점 모두 제약 섹션에 기록).
 - 환경: python 3.13 / scikit-learn 1.6.1 / numpy 2.3.5 / pandas 2.2.3.
 
 ## 제약 (환경 실측, 숨기지 않는다)
@@ -139,12 +140,13 @@ class_weight None → balanced: **acc 0.9205→0.8785, FN 102→30, FP 57→213*
 
 ## 상태 (2026-10-10)
 
+- **후속 정정(2026-10-10, A5-1 과제 검증·해소 세션)**: 산출물 `reports/` 종 수 표기 9→8(실측) · 재현성 절 바이트 동일 잣대 명확화(환경 블록은 실측 기록) · `docs/learning-map.md` 발췌 재생성(허브 보드 10-10 갱신분 T9·T11 반영 — cross 28/28→30/30 표기 해소). 숫자·게이트 불변.
 - **보강(2026-10-10, 원문 대조 재검증)**: 비교표의 규칙 AUC 를 '–' 에서 실측값(전체 0.8359·test 0.8375, 점수 0~11 을 스코어로)으로 채웠다 — 원문 최종결과물 1 '비교표(Accuracy, F1-Score, AUC)' 의 완전 충족(E8-4). rules·classification·report·cross_check(28→30 대조) 반영, run_all 2회 바이트 동일 재확인.
 - **재검증 정정(2026-10-07)**: 하한 라벨 전도(전원 승인↔전원 거절) 발견·수정 — 숫자·게이트 판정은 불변(독립 재계산으로 전 수치 확인). `data_gen.py` 는 미션 설명서 코드블록과 **바이트 완전일치**(재생성 csv sha256 동일)도 이때 실증.
 - 게이트 **4/4 PASS**(`reports/gates.json`: G1 하한 동시 표기 · G2 누수 규율+Pipeline CV · G3 비용 동시 표기 · G4 Lasso 실패 노출) — 판정은 `scripts/record_gates.py` 가 reports 에서 계산
 - 자가채점 `scripts/check_mission.py` 원문·자체 전부 PASS · `cross_check_readme.py` 전수 대조 PASS · `pytest` **18 passed**(MISSION_STRICT 모드 포함 동일, skip 0)
 - 학습맵 태스크 A5-1-T1~T11 ☑(태스크 보드는 허브 `docs/03-task-board.md`, 이 레포 `docs/learning-map.md` 는 발췌본 — 2026-10-07 허브 보드 갱신 후 `gen_mission_repos.py --print-map` 으로 재생성, 손으로 갱신하지 않는다)
-- 구현: `data_gen.py`(미션 원본) + `config.py` + `src/` 7모듈 + `tests/` 2종 + `scripts/` 4종 · 산출물 `reports/` 9종 · `figures/` 5장
+- 구현: `data_gen.py`(미션 원본) + `config.py` + `src/` 7모듈 + `tests/` 2종 + `scripts/` 4종 · 산출물 `reports/` 8종 · `figures/` 5장
 - **공식 완료는 미확인**: 여기 적힌 '통과'는 이 레포의 코드와 자체 검사 결과이고, Codyssey 공식 평가 결과는 이 레포가 접근할 수 없다.
 
 ## 규칙
