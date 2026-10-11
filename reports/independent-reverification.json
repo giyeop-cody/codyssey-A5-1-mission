@@ -1,0 +1,22 @@
+{
+  "mission": "A5-1",
+  "source": {
+    "taskmap_commit": "e032f3468fab2ee1922e7219f8864a3f8c5c1150",
+    "evalmap_commit": "f1bafa175c06d0f1e7bc34ba3de99db3d5cf18f6",
+    "task_sha256": "52c48f52eb732daf6b8155fdad436bc02ce78e843278d4704e327af66b654c39",
+    "evaluation_sha256": "12850b21e7b9c1afafa5d898955ebe4f9dd7607976a41df4b406126b5bb3003f"
+  },
+  "exact_question_count": 16,
+  "tests": {
+    "mission": "A5-1",
+    "command": "python -m pytest -q",
+    "exit_code": 0,
+    "summary": [
+      "18 passed, 2 warnings in 3.89s"
+    ]
+  },
+  "verification_scope": "18 tests 통과. 원문의 데이터 생성 코드를 임시 디렉터리에서 그대로 실행한 CSV가 현 데이터와 바이트 단위로 일치했다. train-only 전처리와 동일 6피처/동일 test 비교 경로를 코드 및 tests로 확인했다. 역사적 전체데이터 탐색 프로토콜 A는 누수 시연이며 채택 성능은 train-only B다. 새로운 unseen 데이터 일반화는 검증하지 않았다.",
+  "all_requirements_certified": false,
+  "remaining": [],
+  "verification_scope_complete": true
+}
