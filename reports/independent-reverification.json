@@ -18,5 +18,60 @@
   "verification_scope": "18 tests 통과. 원문의 데이터 생성 코드를 임시 디렉터리에서 그대로 실행한 CSV가 현 데이터와 바이트 단위로 일치했다. train-only 전처리와 동일 6피처/동일 test 비교 경로를 코드 및 tests로 확인했다. 역사적 전체데이터 탐색 프로토콜 A는 누수 시연이며 채택 성능은 train-only B다. 새로운 unseen 데이터 일반화는 검증하지 않았다.",
   "all_requirements_certified": false,
   "remaining": [],
-  "verification_scope_complete": true
+  "verification_scope_complete": true,
+  "current_platform_tests": {
+    "mission": "A5-1",
+    "exit_code": 0,
+    "summary": [
+      "============================== warnings summary ===============================",
+      "tests/test_no_leak.py::test_1_스케일러_통계는_train에서",
+      "tests/test_no_leak.py::test_2_임퓨터_통계도_train에서",
+      "  C:\\Users\\rlduq\\Downloads\\Codyssey\\.venv-verification\\Lib\\site-packages\\sklearn\\linear_model\\_logistic.py:451: DeprecationWarning: scipy.optimize: The `disp` and `iprint` options of the L-BFGS-B solver are deprecated and will be removed in SciPy 1.18.0.",
+      "    opt_res = optimize.minimize(",
+      "",
+      "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
+      "18 passed, 2 warnings in 10.23s"
+    ],
+    "counts": {
+      "passed": 18
+    },
+    "date": "2026-10-12",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "scope": "Current platform pytest only; archived training and GUI evidence is separate."
+  },
+  "publication_review": {
+    "date": "2026-10-12",
+    "artifact_review_passed": true,
+    "blocking_issues": [],
+    "documented_limits": [],
+    "test_counts": {
+      "passed": 18
+    },
+    "gate_commands": [
+      {
+        "mission": "A5-1",
+        "command": "scripts/check_mission.py",
+        "exit_code": 0,
+        "log": "reports\\current-verification\\A5-1-check_mission-gate.log",
+        "summary": [
+          "  PASS [자체] 게이트 4/4 PASS(gates.json)",
+          "  PASS [자체] README 갭 표가 비어있지 않다 + 정직한 상태 표기",
+          "  PASS [자체] learning-map.md 를 손으로 갱신하지 않았다(허브 발췌본)",
+          "  PASS [자체] README 숫자가 reports/*.json 에서 재구성된다(cross_check)",
+          "  PASS [자체] src/·scripts/ 에 흩어진 시드 리터럴 없음",
+          "---- 원문 24/24 PASS · 자체 12/12 PASS ----"
+        ]
+      },
+      {
+        "mission": "A5-1",
+        "command": "scripts/cross_check_readme.py",
+        "exit_code": 0,
+        "log": "reports\\current-verification\\A5-1-cross_check_readme-gate.log",
+        "summary": [
+          "README 대조 PASS — 전부(39개) reports/*.json 에서 재구성됨"
+        ]
+      }
+    ],
+    "scope": "Implementation, retained artifact integrity and original-question coverage; not a personal-ability certification or a new full training run."
+  }
 }
