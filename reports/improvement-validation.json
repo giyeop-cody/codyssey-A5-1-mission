@@ -1,0 +1,11 @@
+{
+  "mission": "A5-1",
+  "command": "python -m pytest -q",
+  "exit_code": 0,
+  "summary": [
+    "    opt_res = optimize.minimize(",
+    "",
+    "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
+    "18 passed, 2 warnings in 4.22s"
+  ]
+}

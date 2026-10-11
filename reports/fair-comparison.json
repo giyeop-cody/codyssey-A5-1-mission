@@ -1,0 +1,55 @@
+{
+  "features": [
+    "age",
+    "annual_income",
+    "spending_score",
+    "debt_ratio",
+    "credit_card_count",
+    "overdue_count_6m"
+  ],
+  "train_n": 8000,
+  "test_n": 2000,
+  "threshold_selection": "train-only stratified 5-fold OOF F1; test never used",
+  "rf_threshold": 0.25,
+  "rf_oof_f1": 0.6761535144458819,
+  "same_features_rule": {
+    "acc": 0.8525,
+    "prec": 0.4014336917562724,
+    "rec": 0.4666666666666667,
+    "f1": 0.43159922928709055,
+    "auc": 0.8107883522727273,
+    "혼동": [
+      1593,
+      167,
+      128,
+      112
+    ]
+  },
+  "rf_default": {
+    "acc": 0.91,
+    "prec": 0.7272727272727273,
+    "rec": 0.4,
+    "f1": 0.5161290322580645,
+    "auc": 0.9417589962121213,
+    "혼동": [
+      1724,
+      36,
+      144,
+      96
+    ]
+  },
+  "rf_oof_threshold": {
+    "acc": 0.9095,
+    "prec": 0.5913312693498453,
+    "rec": 0.7958333333333333,
+    "f1": 0.6785079928952042,
+    "auc": 0.9417589962121213,
+    "혼동": [
+      1628,
+      132,
+      49,
+      191
+    ]
+  },
+  "interpretation": "Threshold changes F1/recall tradeoff, not AUC; cannot guarantee all metrics improve."
+}
