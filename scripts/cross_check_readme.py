@@ -71,7 +71,29 @@ def expected_strings() -> dict[str, str]:
         "단일트리 rec": m(ens["단일트리_비교_train만_cv5"]["test_metrics"]["rec"]),
         "단일트리 f1": m(ens["단일트리_비교_train만_cv5"]["test_metrics"]["f1"]),
         "단일트리 test AUC": m(ens["단일트리_비교_train만_cv5"]["test_AUC"]),
+        **fair_strings(),
     }
+
+
+def _pct(new: float, old: float) -> str:
+    return f"약 {(new / old - 1) * 100:.0f}%"
+
+
+def fair_strings() -> dict[str, str]:
+    """공정 비교(같은 6피처 규칙 vs ML) 표와 향상률 요약 문장의 숫자."""
+    fc, met = j("fair-comparison.json"), j("metrics.json")
+    rule, rf_oof = fc["same_features_rule"], fc["rf_oof_threshold"]
+    lr = met["LR"]["class_weight_None"]
+    out: dict[str, str] = {}
+    for key, row in (("공정규칙", rule), ("RF OOF임계", rf_oof)):
+        out[f"{key} 행"] = " | ".join(m(row[k]) for k in ("acc", "prec", "rec", "f1", "auc")) \
+            + " | " + ",".join(str(x) for x in row["혼동"]) + " |"
+    out["RF OOF 임계값"] = f"**{fc['rf_threshold']:.2f}**"
+    out["F1 향상률(RF)"] = f"F1-Score {_pct(rf_oof['f1'], rule['f1'])} 향상**({m(rule['f1'])}→{m(rf_oof['f1'])}"
+    out["F1 향상률(LR)"] = f"LR 은 {_pct(lr['f1'], rule['f1'])}"
+    out["AUC 향상률(LR)"] = f"AUC {_pct(lr['auc'], rule['auc'])} 향상**({m(rule['auc'])}→{m(lr['auc'])}"
+    out["AUC 향상률(RF)"] = f"RF 는 {_pct(rf_oof['auc'], rule['auc'])}"
+    return out
 
 
 def main() -> int:

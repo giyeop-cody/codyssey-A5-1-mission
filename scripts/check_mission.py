@@ -180,6 +180,52 @@ def main() -> int:
         "IncomeBucket" in feat_src, spec=False,
     )
 
+    # ── 6·7절(2026-12-08 미션 갱신): 개발 환경·제약 사항 ─────────────────────
+    req_txt = read(ROOT / "requirements.txt")
+    check(
+        "Python 3.10 이상을 README·requirements 에 명시(6절)",
+        "3.10" in readme and "3.10" in req_txt and sys.version_info >= (3, 10),
+        f"실행 python {sys.version.split()[0]}",
+    )
+    allowed = {"sklearn", "pandas", "numpy", "matplotlib", "seaborn"}
+    local = {"src", "config", "conftest", "data_gen"}
+    third: set[str] = set()
+    code_files = [ROOT / "config.py", ROOT / "data_gen.py"] + [
+        f for d in ("src", "scripts") for f in (ROOT / d).rglob("*.py")
+    ]
+    for f in code_files:
+        for node in ast.walk(ast.parse(read(f))):
+            names = []
+            if isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                names = [node.module]
+            for nm in names:
+                top = nm.split(".")[0]
+                if top not in sys.stdlib_module_names and top not in local and top != "__future__":
+                    third.add(top)
+    check(
+        "필수 라이브러리(Scikit-learn·Pandas·NumPy·Matplotlib/Seaborn)만 import(7절)",
+        third <= allowed,
+        "외부 import: " + ", ".join(sorted(third)),
+    )
+    dl = ("torch", "tensorflow", "keras", "jax", "paddle", "mxnet")
+    tracked_req = subprocess.run(
+        ["git", "ls-files", "--", "requirements*.txt", "*/requirements*.txt"],
+        cwd=str(ROOT), capture_output=True, text=True,
+    ).stdout.split()
+    dl_hits = [
+        f"{rf}:{ln.strip()}"
+        for rf in tracked_req
+        for ln in read(ROOT / rf).splitlines()
+        if not ln.lstrip().startswith("#") and any(ln.strip().lower().startswith(x) for x in dl)
+    ]
+    check(
+        "딥러닝 프레임워크 미사용 — 코드 import·추적 requirements 어디에도 없음(7절)",
+        not (third & set(dl)) and not dl_hits,
+        "; ".join(dl_hits) or f"requirements {len(tracked_req)}개 검사",
+    )
+
     # ── 라벨 의미 자체검사 (2026-10-07 정정의 재발 방지) ────────────────────
     lo = met["하한"]
     check(
