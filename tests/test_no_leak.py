@@ -55,8 +55,8 @@ def test_1_스케일러_통계는_train에서(split):
         ]
     ).fit(Xtr, ytr)
     sc = pipe.named_steps["prep"].named_transformers_["num"].named_steps["sc"]
-    tr_mean = np.asarray(Xtr.mean(0), dtype=float)
-    full_mean = np.asarray(df[FEATURES].mean(0), dtype=float)
+    tr_mean = np.asarray(Xtr.mean(axis=0), dtype=float)
+    full_mean = np.asarray(df[FEATURES].mean(axis=0), dtype=float)
     assert np.allclose(sc.mean_, tr_mean, atol=1e-6), "스케일러 mean_ 가 train 평균과 다르다"
     assert not np.allclose(sc.mean_, full_mean, atol=1e-3), (
         "스케일러 mean_ 가 전체 평균과 같다 — 전체 fit 누수 의심"
@@ -134,7 +134,7 @@ def test_의도로_누수를_심으면_검사1에_걸린다(split):
 
     df, Xtr, Xte, ytr, yte = split
     sc_leak = StandardScaler().fit(df[FEATURES])
-    tr_mean = np.asarray(Xtr.mean(0), dtype=float)
+    tr_mean = np.asarray(Xtr.mean(axis=0), dtype=float)
     assert not np.allclose(sc_leak.mean_, tr_mean, atol=1e-3), (
         "전체 fit 스케일러가 train 평균과 구분되지 않는다 — 검사가 무의미해진다"
     )
