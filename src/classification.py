@@ -236,8 +236,8 @@ def discipline(Xtr, ytr, df) -> dict:
     sc = pipe.named_steps["prep"].named_transformers_["num"].named_steps["sc"]
     imp = pipe.named_steps["prep"].named_transformers_["num"].named_steps["imp"]
 
-    tr_mean = np.asarray(Xtr.mean(0), dtype=float)
-    full_mean = np.asarray(df[FEATURES].mean(0), dtype=float)
+    tr_mean = np.asarray(Xtr.mean(axis=0), dtype=float)
+    full_mean = np.asarray(df[FEATURES].mean(axis=0), dtype=float)
     sc_mean = np.asarray(sc.mean_, dtype=float)
     diff_train = float(np.max(np.abs(sc_mean - tr_mean)))
     diff_full = float(np.max(np.abs(sc_mean - full_mean)))
