@@ -1,8 +1,11 @@
+# A5-1 실행 의존성 — Python 3.10 이상 (3.10.20 · 3.13 에서 실측 통과)
+# 미션 제약 7: 필수 라이브러리는 Scikit-learn·Pandas·NumPy·Matplotlib 만 사용한다(딥러닝 프레임워크 없음).
 numpy>=2.0
 pandas>=2.2
 scikit-learn>=1.4
 matplotlib>=3.9
+# 테스트 실행 도구(분석 코드는 import 하지 않음 — `python -m pytest` 용)
 pytest>=8
-# 환경에 없어 대체한 것(README 제약 참조 — 실측 기록):
-# imbalanced-learn>=0.12   -> class_weight='balanced' + 임계값 이동으로 대체
-# xgboost>=2.0             -> RandomForest로 대체(미션 '또는' 조항)
+# 선택 허용 라이브러리는 사용하지 않는다(설치 불필요):
+# imbalanced-learn -> class_weight='balanced' + 임계값 이동으로 대체
+# xgboost          -> RandomForest로 대체(미션 '또는' 조항)
