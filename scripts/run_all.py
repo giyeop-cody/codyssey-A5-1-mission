@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 
 import numpy as np  # noqa: E402
 
-from src import _common, classification, ensemble, regression, report  # noqa: E402
+from src import _common, classification, ensemble, fair_comparison, regression, report  # noqa: E402
 from src.features import IncomeBucket, build_preprocessor  # noqa: E402
 from config import FEATURES, SEED  # noqa: E402
 
@@ -108,12 +108,15 @@ def main() -> None:
     m = stage("분류(규칙·하한·LR·누수·CV·비용)", lambda: classification.run(df))
     r = stage("회귀(Ridge/Lasso α 스윕)", lambda: regression.sweep(df))
     e = stage("앙상블(RF GridSearch A/B·학습곡선)", lambda: ensemble.run(df))
+    fc = stage("공정 비교(같은 6피처 규칙·RF OOF 임계)",
+               lambda: fair_comparison.run(df, e["프로토콜B_train만_cv5_채택"]["best_params"]))
     stage("표·그림 렌더", lambda: report.render(f, m, r, e))
 
     _common.write_json(ROOT / "reports" / "data_facts.json", f)
     _common.write_json(ROOT / "reports" / "metrics.json", strip_private(m))
     _common.write_json(ROOT / "reports" / "regression.json", r)
     _common.write_json(ROOT / "reports" / "ensemble.json", strip_private(e))
+    _common.write_json(ROOT / "reports" / "fair-comparison.json", fc)
 
     print("\n[run_all] 요약")
     print(f"  연체율 {f['데이터']['연체율']:.4f} · test 양성 {m['분할']['test_양성']}")
@@ -129,6 +132,7 @@ def main() -> None:
     print(f"  RF(B) CV {e['프로토콜B_train만_cv5_채택']['CV_best_AUC']:.4f}"
           f" → test {e['프로토콜B_train만_cv5_채택']['test_AUC']:.4f}"
           f" · RF(A 재현) {e['프로토콜A_재현_전체데이터_cv3']['test_AUC']:.4f}")
+    print(f"  공정 비교 규칙 F1 {fc['same_features_rule']['f1']:.4f} · RF(OOF 임계 {fc['rf_threshold']:.2f}) F1 {fc['rf_oof_threshold']['f1']:.4f}")
     print(f"[run_all] 총 {time.time() - t0:.1f}s")
 
 
