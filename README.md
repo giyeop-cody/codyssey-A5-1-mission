@@ -16,7 +16,7 @@
 | 같은 과제의 다른 레포 | <sub>학습기록(스터디)</sub> [giyeop-cody/codyssey-A5-1-studylog](https://github.com/giyeop-cody/codyssey-A5-1-studylog) 🔒 |
 | 같은 과목 다른 과제 | [A5-2](https://github.com/giyeop-cody/codyssey-taskmap/blob/main/A5-2/links.md) |
 
-> 🔒 = 비공개 레포. 상태·pin 커밋은 연결 카드와 `PROGRESS.md` 에 있다. 이 표는 2026-10-10 기준이며 미션 원문 3종은 원본 데이터라 진행 상태를 쓰지 않는다.
+> 🔒 = 비공개 레포. 상태·pin 커밋은 연결 카드와 `PROGRESS.md` 에 있다. 이 표는 2026-12-08 기준이며 미션 원문 3종은 원본 데이터라 진행 상태를 쓰지 않는다.
 <!-- codyssey-links:end -->
 
 - 학습·계획·결정 기록: [codyssey-A5-1-studylog](https://github.com/giyeop-cody/codyssey-A5-1-studylog) 🔒 (probe·계획·결정 로그가 이 레포의 선행 문서다)
@@ -26,10 +26,12 @@
 
 ## 실행
 
+- **환경**: Python **3.10 이상**(3.10.20 · 3.13 에서 전 과정 실측 통과). 의존성은 `requirements.txt` — scikit-learn·pandas·numpy·matplotlib 만 쓰고(pytest 는 테스트 실행용), 딥러닝 프레임워크·imblearn·xgboost 는 쓰지 않는다.
+
 ```bash
 pip install -r requirements.txt
 python data_gen.py                    # 미션 원본 생성기 → ./finance_data.csv (직접 실행 시)
-python scripts/run_all.py             # data/ 자동 생성 + reports/*.json · figures/*.png · analysis.md (실측 ~100s)
+python scripts/run_all.py             # data/ 자동 생성 + reports/*.json(공정 비교 포함) · figures/*.png · analysis.md (실측 ~80s)
 python scripts/record_gates.py        # reports/gates.json — 게이트 판정은 여기서 계산된다(사람이 선언하지 않음)
 python scripts/check_mission.py       # 미션 원문 조항 + 자체 규율 자가채점 (미달 시 exit 1)
 python scripts/cross_check_readme.py  # README 숫자를 reports/*.json 과 전수 대조
@@ -73,6 +75,19 @@ MISSION_STRICT=1 python -m pytest -q  # 제출 직전: skip 도 실패로 본다
 - **규칙의 비대칭 고지**: 규칙 판단 재료 6개에 `credit_score`(라벨의 파생 원천)가 포함된다 — "은행이 이미 보유한 점수"라는 정책 입력. ML 은 원본 6피처만 쓴다. 그래도 ML 이 acc·F1 모두 우위다.
 - 임계값 스윕(전체 10,000): 임계 4→7 에서 거절율 55.8%→8.6%, acc 0.5516→0.8955(rec 0.9559→0.4230). **거절율이라는 밸브**가 acc 를 결정한다 — 전원 승인 하한(0.8799)을 넘으려면 거의 아무도 거절하지 말아야 한다는 게 이 표의 진짜 결론.
 - **규칙의 AUC(0.8359/0.8375)는 판정이 아니라 점수(0~11)의 분리력** — acc 0.5516 로 하한보다 나쁜 규칙도 순위 점수로는 0.84 다(점수별 연체율 완벽 단조). 규칙의 실패는 방향이 아니라 임계값이었다는 스윕 결론의 재확인(E8-4, `reports/analysis.md` §1).
+
+### 공정 비교 — 같은 6피처 규칙 vs ML (test 2,000)
+
+위 표의 규칙은 `credit_score`(라벨의 파생 원천)를 읽는 비대칭 비교다. 아래는 ML 과 **같은 6개 입력만** 쓰는 if-else 6규칙(`src/fair_rules.py`, 점수 ≥ 4 → 거절)과 같은 test 2,000 에서 비교한 결과다. RF 의 임계값은 test 를 보지 않고 train 8,000 의 5-fold OOF F1 로만 골랐다(**0.25**). 출처 `reports/fair-comparison.json`(run_all 생성).
+
+| 모델 | Acc | Prec | Rec | F1 | AUC | TN,FP,FN,TP |
+|---|---|---|---|---|---|---|
+| 규칙 베이스라인(같은 6피처·임계4) | 0.8525 | 0.4014 | 0.4667 | 0.4316 | 0.8108 | 1593,167,128,112 |
+| Logistic Regression(class_weight=None) | 0.9205 | 0.7077 | 0.5750 | 0.6345 | 0.9505 | 1703,57,102,138 |
+| Random Forest 튜닝(임계 0.5) | 0.9100 | 0.7273 | 0.4000 | 0.5161 | 0.9418 | 1724,36,144,96 |
+| Random Forest 튜닝(OOF 임계 0.25) | 0.9095 | 0.5913 | 0.7958 | 0.6785 | 0.9418 | 1628,132,49,191 |
+
+**요약** — ML 모델이 같은 입력의 규칙 베이스라인 대비 **F1-Score 약 57% 향상**(0.4316→0.6785, RF·OOF 임계; LR 은 약 47%), **AUC 약 17% 향상**(0.8108→0.9505, LR; RF 는 약 16%). Lasso 는 α=1 에서 생성식에 없는 노이즈 피처 3개(age·spending_score·credit_card_count)의 가중치를 0 으로 만들어 제거한다(아래 회귀 절). 단, RF 임계 이동은 Recall 을 사고 Precision 을 내준 작동점 이동이며 AUC 는 바뀌지 않는다 — 모든 지표의 우위를 주장하지 않는다.
 
 ### 불균형 처리와 비용 (G3)
 
@@ -119,14 +134,14 @@ class_weight None → balanced: **acc 0.9205→0.8785, FN 102→30, FP 57→213*
 ### 보너스 3종
 
 1. **Custom Transformer** — `IncomeBucket`(소득 q-분위 버킷): 경계가 train 분위수로만 만들어짐을 실측(train 경계 [3657.75, 4998.0, 6346.0] ≠ 전체 경계 [3657.0, 4992.0, 6351.25]). 모델 입력엔 넣지 않는다(라벨 생성식 지배 피처의 재주입은 '임의 수정'과 같은 해석 위험 — 스터디로그 결정 1).
-2. **모듈화** — 전 과정이 `src/` 7모듈 + `scripts/` 4스크립트로 분리(.py 만으로 재현).
+2. **모듈화** — 전 과정이 `src/` 9모듈 + `scripts/` 5스크립트로 분리(.py 만으로 재현, 노트북 없음).
 3. **Learning Curve** ([`figures/05_learning_curve.png`](figures/05_learning_curve.png)) — LR 갭 0.0005(train·valid 사실상 동일 → 편향 지배), RF 갭 0.0185(트리의 분산이 작게 존재). 두 곡선 다 완만히 상승 중.
 
 ## 재현성
 
 - 시드 42 단일 출처(`config.py`), data_gen.py·finance_data.csv sha256 기록(`reports/data_facts.json`), `run_all.py` 재실행 시 reports/*.json 이 바이트 단위로 동일(숫자 드리프트 0).
   - 잣대 명확화(10-10 검증): 바이트 동일은 **수치 필드** 기준. `data_facts.json` 의 `환경` 블록은 실측 환경을 기록하므로 비수치 필드(imblearn 유무·python 패치 버전)는 환경 따라 다를 수 있다(이 커밋 환경=imblearn 미설치 false · 10-10 커밋은 설치 환경이라 true — 두 시점 모두 제약 섹션에 기록).
-- 환경: python 3.13 / scikit-learn 1.6.1 / numpy 2.3.5 / pandas 2.2.3.
+- 환경: 커밋된 reports 는 python 3.13 / scikit-learn 1.6.1 / numpy 2.3.5 / pandas 2.2.3 에서 생성. Python 3.10.20(최신 호환 라이브러리)과 Python 3.13 + scikit-learn 1.9 / pandas 3.1 에서도 run_all·게이트·pytest 가 통과하고 수치가 같았다(2026-12-08, 차이는 부동소수 마지막 자리뿐).
 
 ## 제약 (환경 실측, 숨기지 않는다)
 
@@ -143,7 +158,14 @@ class_weight None → balanced: **acc 0.9205→0.8785, FN 102→30, FP 57→213*
 | 스터디로그 07 가이드의 하한 표 | **라벨 전도 정정**: 가이드의 "전원 승인" 행이 실제로는 전원 거절(1예측)의 숫자였다 — 이 레포는 전원 승인=0예측(0.8799)·전원 거절=1예측(0.1201)으로 바로잡음(2026-10-07 재검증 발견, 학습맵 G1 표기 "전원거절 0.8799"도 같은 전도). 숫자 정정 3건도 동일(f1 0.2143·혼동 1760·test acc 0.8800) | 없음 — 게이트 판정·비교 불변 | studylog E7 정정 기록 |
 | probe E5 의 GridSearch 프로토콜 | 전체 데이터 탐색(누수 소지) → train 만 탐색으로 수정(B), probe 프로토콜은 A 로 재현 보존 | 없음 | 아래 상태 참조 |
 
-## 상태 (2026-10-10)
+## 상태 (2026-12-08)
+
+- **미션 갱신 대조(2026-12-08)**: 정의서 6~8절 추가분을 대조해 아래 '미션 갱신 조건 대조' 표로 정리했다. 다른 과제용 검증 파일 4종(torch 등이 든 `requirements-verification-lock.txt`·`requirements-macos-intel.txt`·`docs/reproduce-verification.md`·`docs/15-current-platform-verification.md`)은 A5-1 과 무관해 이 레포에서 빼고 스터디로그에 둔다. 공정 비교(`fair-comparison.json`)를 `run_all.py` 에 통합하고 README 비교표·향상률 요약에 반영했다(cross_check 대조 확대). 숫자·게이트 불변(4/4).
+- 현재 검사: 게이트 **4/4 PASS** · `check_mission.py` 원문·자체 전부 PASS · `cross_check_readme.py` 전수 대조 PASS · `MISSION_STRICT=1 pytest` **18 passed**
+- 구성: `data_gen.py`(미션 원본) + `config.py` + `src/` 9모듈 + `scripts/` 5종 + `tests/` 3종 · 산출물 `reports/` 10종 · `figures/` 5장
+- **공식 완료는 미확인**: 여기 적힌 '통과'는 이 레포의 코드와 자체 검사 결과이고, Codyssey 공식 평가 결과는 이 레포가 접근할 수 없다.
+
+### 이전 기록 (2026-10-10)
 
 - **리스크 해소(2026-10-10 후속)**: ① `reports/*.csv` 2종 untrack — '*.csv 업로드 금지' 를 문자 그대로 충족하도록 `.gitignore`·assert(discipline)·`test_no_leak`·`check_mission` 을 '추적 csv 0' 으로 tightened(비교표는 run_all 이 재생성, 클론에서는 conftest bootstrap 이 재생성). ② 비교표 RF 행에 Acc/Prec/Rec/F1 실측 채움(0.9100/0.7273/0.4000/0.5161) — cross_check 대조 30→34. 숫자·게이트 불변(4/4).
 - **후속 정정(2026-10-10, A5-1 과제 검증·해소 세션)**: 산출물 `reports/` 종 수 표기 9→8(실측) · 재현성 절 바이트 동일 잣대 명확화(환경 블록은 실측 기록) · `docs/learning-map.md` 발췌 재생성(허브 보드 10-10 갱신분 T9·T11 반영 — cross 28/28→30/30 표기 해소). 숫자·게이트 불변.
@@ -164,8 +186,18 @@ class_weight None → balanced: **acc 0.9205→0.8785, FN 102→30, FP 57→213*
 
 ## 평가 항목 대조 후 개선 (2026-10-11)
 
-구현 보완과 재실행 결과는 [개선 기록](docs/evaluation-improvements.md)에 정리한다. 과제 문항별 답변과 검증 범위를 함께 표시하며, 관측 한계를 성공 수치로 바꾸지 않는다.
+구현 보완과 재실행 결과는 [개선 기록](docs/evaluation-improvements.md)에, 문항별 재검증은 [독립 재검증 기록](docs/independent-reverification.md)에 정리했다. 관측 한계를 성공 수치로 바꾸지 않는다.
 
-## 2026-10-11 원문 재검증
+## 미션 갱신(2026-12-08) 조건 대조
 
-[독립 재검증 기록](docs/independent-reverification.md). 미검증/원문 충돌이 남아 전체 충족 판정과 커밋·푸시는 보류했다.
+미션 정의서에 6~8절(개발 환경·제약 사항·결과 예시)이 추가되어 다시 대조했다.
+
+| 갱신 조항 | 이 레포 | 근거 |
+|---|---|---|
+| 6. Python 3.10 이상 | 충족 — 3.10.20 · 3.13 에서 run_all·게이트 4/4·pytest 18 passed | `requirements.txt` 머리 주석 · 위 '실행' |
+| 7. 필수 라이브러리 Scikit-learn·Pandas·NumPy·Matplotlib 만 | 충족 — 코드 import 는 이 4개(+표준 라이브러리, 테스트용 pytest) | `scripts/check_mission.py` 가 import·requirements 를 검사 |
+| 7. 선택 허용 imblearn/XGBoost 는 버전 명시 | 해당 없음 — 사용하지 않음(class_weight·RF 로 대체) | `requirements.txt` 주석 |
+| 7. 외부 데이터 금지 | 충족 — 미션 `data_gen.py` 원본만 사용(sha256 기록) | `reports/data_facts.json` |
+| 7. 기능 단위 커밋 | 충족 — 데이터·규칙·전처리·회귀·분류·앙상블·재현·문서 단위 커밋(`feat: P0`~`P8`, `docs:`) | `git log` |
+| 7. 딥러닝 프레임워크 미사용 | 충족 — 다른 과제용 검증 lock 파일(torch 포함)을 이 레포에서 제거, 레포 내 어떤 requirements 에도 없음 | `check_mission.py` |
+| 8. 비교표(Accuracy·F1·AUC·Recall) · README 향상률 요약 | 충족 — 위 성능 비교표·공정 비교표와 요약 문장 | 위 '공정 비교' |
