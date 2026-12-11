@@ -6,6 +6,7 @@
 | | |
 |---|---|
 | **발표 자료 (GitHub Pages)** | **https://giyeop-cody.github.io/codyssey-A5-1-mission/** |
+| 발표 자료 (로컬) | `python3 -m http.server 8000` → <http://localhost:8000> |
 | 전체 분석 표 | [`reports/analysis.md`](reports/analysis.md) |
 | 게이트 판정 결과 | [`reports/gates.json`](reports/gates.json) |
 | 제출 상태 | **제출 상태: 요구 1~8 전 조항 자체검사 PASS · 게이트 4/4 · pytest 18 passed** |
