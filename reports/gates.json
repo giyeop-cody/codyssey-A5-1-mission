@@ -7,12 +7,12 @@
   "G2": {
     "value": "누수 assert 4종+구분력 1✓·2✓·3✓·4✓·의도누수✓ · Pipeline 5-fold ROC-AUC 0.9534 ± 0.0023 (fold 별 0.9511, 0.9573, 0.9541, 0.9534, 0.9509) · 누수 실험(전체 fit) AUC 0.9505 vs 정상 0.9505 = 0.1bp(iid) · 무작위 AUC 0.4810",
     "pass": true,
-    "how": "src/classification.py:discipline() + cross_val_score(Pipeline, cv=5) — tests/test_no_leak.py 가 산 채로 같은 검사를 재실행한다."
+    "how": "src/classification.py:discipline() + cross_val_score(Pipeline, cv=5) — tests/test_no_leak.py 가 같은 검사를 재실행한다."
   },
   "G3": {
     "value": "class_weight None→balanced: acc 0.9205→0.8785, FN 102→30, FP 57→213, AUC 0.9505 불변(4자리), 손익분기 L/C = 156/72 ≈ 2.17(역산) — FN 1건 손실이 FP 1건의 2.17배 이상이면 balanced 채택",
     "pass": true,
-    "how": "src/classification.py:run() Ablation + reports/metrics.json 비용 블록. acc 하락을 숨기지 않고 비용 문장으로 환산한다."
+    "how": "src/classification.py:run() Ablation + reports/metrics.json 비용 블록. acc 하락을 비용 문장으로 환산해 병기한다."
   },
   "G4": {
     "value": "Lasso α 스윕 [0.01, 0.1, 1.0, 10.0, 100.0]: RMSE 29.37 → 78.68, α=100 계수 전부 0(최대|계수| 0.0) — figures/01_alpha_path.png 에 죽는 지점 표시 · Ridge(1.0) RMSE 29.37·MAE 23.27·R² 0.8607, Ridge 는 5개 α에서 RMSE 불변",

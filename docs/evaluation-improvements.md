@@ -16,7 +16,7 @@
 
 **문항 Q3-03**: 앙상블 기법(Random Forest/Boosting)이 단일 모델의 편향이나 분산을 줄이는 원리는 무엇이며, 실제 성능 결과에서 이 효과를 어떻게 확인했는가?
 
-**수정 후 답변**: RF 임계값을 test에서 고르지 않고 train 8,000행의 5-fold OOF F1으로 .25를 선택했다. 같은 test 2,000행에서 F1 .5161→.6785, recall .4000→.7958로 개선됐다. precision .7273→.5913, accuracy .9100→.9095의 비용도 기록하며 AUC .94176은 동일하다. 모든 지표의 우위는 주장하지 않는다.
+**수정 후 답변**: RF 임계값을 test에서 고르지 않고 train 8,000행의 5-fold OOF F1으로 .25를 선택했다. 같은 test 2,000행에서 F1 .5161→.6785, recall .4000→.7958로 개선됐다. precision .7273→.5913, accuracy .9100→.9095의 비용도 기록하며 AUC .94176은 동일하다. AUC 는 임계값과 무관하게 동일하다.
 
 **근거**: [scripts/evaluate_fair_comparison.py](../scripts/evaluate_fair_comparison.py) · [reports/fair-comparison.json](../reports/fair-comparison.json)
 

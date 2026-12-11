@@ -2,7 +2,7 @@
 
 계수는 표준화 공간에서 읽는다(스케일러가 Pipeline 안 → fit 은 train 만).
 스윕 산출물: α 별 계수 6개·test RMSE (Ridge/Lasso) + Ridge(1.0) 의 RMSE/MAE/R²
-+ Lasso α=100 '계수 전부 0' 확인(게이트 G4 — 규제가 모델을 죽이는 지점을 숨기지 않는다).
++ Lasso α=100 '계수 전부 0' 확인(게이트 G4 — 규제 강도에 따른 계수 소멸 지점을 기록)
 """
 from __future__ import annotations
 

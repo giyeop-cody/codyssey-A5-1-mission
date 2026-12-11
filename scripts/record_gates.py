@@ -1,8 +1,8 @@
 """reports/*.json → reports/gates.json — 게이트 '통과'는 reports 값으로 여기서 계산한다.
 
 게이트 정의는 docs/learning-map.md(허브 발췌)와 1:1:
-  G1 하한     — 규칙 vs 전원거절(전체 10,000) 을 함께 표기하고 규칙이 하한보다 낮음을 숨기지 않는다.
-  G2 누수규율 — fit 은 train 에만(assert 4종 + 의도누수 탐지) + Pipeline 5-fold CV.
+  G1 하한     — 규칙 vs 전원거절(전체 10,000) 을 함께 표기하고 규칙이 하한보다 낮음을 병기한다.
+  G2 누수방지 — fit 은 train 에만(assert 4종 + 의도누수 탐지) + Pipeline 5-fold CV.
   G3 비용     — class_weight 변경 시 acc·FN·FP·손익분기(L/C) 를 동시에.
   G4 실패노출 — Lasso α 스윕 0.01~100 에서 α=100 계수 0 표시(죽는 지점을 그래프로).
 
@@ -70,7 +70,7 @@ def main() -> None:
                       f"= {met['누수']['차이_bp']}bp(iid) · 무작위 AUC {m(met['무작위_AUC_자기검증']['auc'])}"),
             "pass": bool(ok),
             "how": "src/classification.py:discipline() + cross_val_score(Pipeline, cv=5) — "
-                   "tests/test_no_leak.py 가 산 채로 같은 검사를 재실행한다.",
+                   "tests/test_no_leak.py 가 같은 검사를 재실행한다.",
         }
 
     # ── G3 ────────────────────────────────────────────────────────────────────
@@ -93,7 +93,7 @@ def main() -> None:
                       f"{m(be, 2)}(역산) — FN 1건 손실이 FP 1건의 2.17배 이상이면 balanced 채택"),
             "pass": bool(ok),
             "how": "src/classification.py:run() Ablation + reports/metrics.json 비용 블록. "
-                   "acc 하락을 숨기지 않고 비용 문장으로 환산한다.",
+                   "acc 하락을 비용 문장으로 환산해 병기한다.",
         }
 
     # ── G4 ────────────────────────────────────────────────────────────────────

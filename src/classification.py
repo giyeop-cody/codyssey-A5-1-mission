@@ -5,7 +5,7 @@ probe(experiments/probe_a5_1.py E1·E2·E4)와 같은 규약:
   - LR: LogisticRegression(max_iter=3000), 전처리는 Pipeline(impute→scale)
   - AUC: predict_proba 의 양성 확률(양성=연체=1)
 
-여기가 누수 규율(게이트 G2)과 비용 해석(게이트 G3)의 산출지다.
+여기가 누수 방지 검사(게이트 G2)와 비용 해석(게이트 G3)의 산출지다.
 """
 from __future__ import annotations
 
@@ -125,7 +125,7 @@ def run(df) -> dict:
     auc_clean = out_lr["class_weight_balanced"]["auc"]
     분할_동일 = bool(np.array_equal(np.asarray(yte2), np.asarray(yte)))
 
-    # ── 규율 assert 4종 (G2) — run_all 이 재는 값, tests/test_no_leak.py 가 산 채로 검사 ─
+    # ── 검사 assert 4종 (G2) — run_all 이 재는 값, tests/test_no_leak.py 가 실행 시 재검사 ─
     disc = discipline(Xtr, ytr, df)
 
     # ── Pipeline 5-fold CV (G2) — 전체 데이터 위에서, 접기마다 prep 은 그 접기의 train 에만 fit ─
@@ -202,7 +202,7 @@ def run(df) -> dict:
         "Pipeline_CV": cv,
         "무작위_AUC_자기검증": {
             "auc": lower["무작위"]["auc"],
-            "기대": "≈0.5 (지표 파이프라인 자기검증)",
+            "기대": "≈0.5 (지표 파이프라인 점검)",
             "pass": bool(abs(lower["무작위"]["auc"] - 0.5) <= 0.02),
         },
         "_roc": {
@@ -258,7 +258,7 @@ def discipline(Xtr, ytr, df) -> dict:
         ["git", *args], cwd=str(ROOT), capture_output=True, text=True
     ).stdout.split()
     data_tracked = [f for f in ls(["ls-files", "data"]) if f.strip()]
-    # 10-10 리스크 해소: reports/ 예외 없이 *.csv 전부 미추적이 규율
+    # 10-10 정리: reports/ 예외 없이 *.csv 전부 미추적이 규칙
     csv_tracked = [f for f in ls(["ls-files", "--", "*.csv"])]
 
     # 의도 누수: 전체에 fit 한 스케일러가 검사 1에 걸리는가

@@ -279,7 +279,7 @@ def analysis_md(facts: dict, metrics: dict, reg: dict, ens: dict) -> str:
         A(f"| {s['고객']} | {s['age']} | {s['annual_income']:.0f} | {s['debt_ratio']:.2f} | "
           f"{s['overdue_count_6m']} | **{s['연체확률']:.4f}** | {s['판정(0.5)']} | {s['실제']} |\n")
 
-    A("\n## 3. 누수 규율 (G2)\n")
+    A("\n## 3. 누수 방지 검사 (G2)\n")
     lk = metrics["누수"]
     A("| 검사 | 결과 | 실측 |\n|---|---|---|\n")
     for k, v in lk["assert_4종"].items():
@@ -293,7 +293,7 @@ def analysis_md(facts: dict, metrics: dict, reg: dict, ens: dict) -> str:
     cv = metrics["Pipeline_CV"]
     A(f"- Pipeline 5-fold ROC-AUC = **{m(cv['auc_mean'])} ± {m(cv['auc_std'])}** "
       f"(fold 별: {', '.join(m(x) for x in cv['fold_별'])}) — 접기마다 prep 은 그 접기의 train 에만 fit\n")
-    A(f"- 무작위 점수 AUC = {m(metrics['무작위_AUC_자기검증']['auc'])} (기대 ≈0.5 — 지표 파이프라인 자기검증 "
+    A(f"- 무작위 점수 AUC = {m(metrics['무작위_AUC_자기검증']['auc'])} (기대 ≈0.5 — 지표 파이프라인 점검 "
       f"{'PASS' if metrics['무작위_AUC_자기검증']['pass'] else 'FAIL'})\n")
 
     A("\n## 4. 회귀 — Ridge/Lasso α 스윕 (G4)\n")
