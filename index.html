@@ -317,7 +317,116 @@
   </div>
 </section>
 
-<!-- ══════════ 7. 분류 ══════════ -->
+<!-- ══════════ 7. 판단 메커니즘 비교 ══════════ -->
+<section class="slide">
+  <div class="wrap">
+    <h2>승인 / 거절은 어떻게 결정되는가</h2>
+    <p class="sub">같은 목표(연체자를 거절)를 두 방식이 <strong>서로 다른 절차</strong>로 수행합니다. 이 차이가 성능 차이의 원인입니다.</p>
+
+    <div class="grid g2" style="margin-top:.6em">
+      <div class="card" style="border-left:3px solid var(--warn)">
+        <h3 style="color:var(--warn)">규칙 기반 — 사람이 쓴 6개 if 문</h3>
+        <ul style="margin:.3em 0">
+          <li>각 항목에 위험 배점을 매기고 <strong>합계 점수</strong>를 계산 (합계 최대 11점)</li>
+          <li><strong>점수 ≥ 4 → 거절</strong>, 미만이면 승인 (임계 4)</li>
+          <li>모든 판단이 <em>"이 사람은 이 조건에 걸린다 / 안 걸린다"</em> 하나뿐</li>
+        </ul>
+        <div class="tbl" style="margin-top:.6em">
+          <table>
+            <thead><tr><th>규칙</th><th>조건</th><th>배점</th></tr></thead>
+            <tbody>
+              <tr><td>R1</td><td>최근 6개월 연체 2회 이상</td><td>2</td></tr>
+              <tr><td>R2</td><td>부채비율 60% 초과</td><td>2</td></tr>
+              <tr><td>R3</td><td>연 소득 2,500만원 미만</td><td>2</td></tr>
+              <tr><td>R4</td><td>신용점수 450 미만</td><td class="warn">3</td></tr>
+              <tr><td>R5</td><td>나이 25세 미만</td><td>1</td></tr>
+              <tr><td>R6</td><td>소비점수 85 초과</td><td>1</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="sub" style="margin-top:.5em">→ 결정 경계가 <strong>직선 격자</strong>. 임계 4 기준 <strong>거절율 55.8%</strong>.</p>
+      </div>
+
+      <div class="card" style="border-left:3px solid var(--accent)">
+        <h3 style="color:var(--accent)">머신러닝 — 데이터가 정한 가중치</h3>
+        <ul style="margin:.3em 0">
+          <li>6개 피처를 표준화한 뒤 <strong>가중치 × 값</strong>을 모두 더함</li>
+          <li><code>z = w·x + b</code> → <code>σ(z)</code> 로 <strong>연체확률 0~1</strong> 출력</li>
+          <li><strong>확률 ≥ 0.5 → 거절</strong>, 미만이면 승인 (임계 이동 가능)</li>
+          <li>가중치는 사람이 정하지 않고 <strong>train 8,000건에서 학습</strong></li>
+        </ul>
+        <div class="tbl" style="margin-top:.6em">
+          <table>
+            <thead><tr><th>피처</th><th>가중치</th><th>해석</th></tr></thead>
+            <tbody>
+              <tr><td>annual_income</td><td class="good">−2.4852</td><td>소득↑ → 연체확률↓</td></tr>
+              <tr><td>overdue_count_6m</td><td class="bad">+1.4602</td><td>연체 이력↑ → 확률↑</td></tr>
+              <tr><td>debt_ratio</td><td class="bad">+1.2908</td><td>부채비율↑ → 확률↑</td></tr>
+              <tr><td>credit_card_count</td><td>+0.0599</td><td class="mute">거의 영향 없음</td></tr>
+              <tr><td>spending_score</td><td>+0.0266</td><td class="mute">거의 영향 없음</td></tr>
+              <tr><td>age</td><td>−0.0255</td><td class="mute">거의 영향 없음</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="sub" style="margin-top:.5em">가중치 크기가 <strong>규칙의 배점 순서와 다릅니다</strong>. 학습이 사람의 직관을 덮어쓴 지점입니다.</p>
+      </div>
+    </div>
+
+    <div class="explain" style="margin-top:.7em">
+      <h3>결정적 차이 — 판단의 모양</h3>
+      <div class="grid g2" style="gap:14px">
+        <div>
+          <p class="sub" style="margin:.2em 0"><strong>규칙</strong> — 조건 하나가 걸리면 그 항목은 <strong>전부 아니면 전무</strong>입니다. 소득 2,499만원과 2,501만원이 배점 2점 차이를 만듭니다.</p>
+        </div>
+        <div>
+          <p class="sub" style="margin:.2em 0"><strong>ML</strong> — 소득이 1만원 늘 때마다 확률이 <strong>연속적으로</strong> 조금씩 낮아집니다. 경계에 사람이 몰리지 않습니다.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ 8. 실제 고객 3명 대조 ══════════ -->
+<section class="slide">
+  <div class="wrap">
+    <h2>같은 고객, 다른 판정 — test 2,000건 실측</h2>
+    <p class="sub">두 방식을 같은 test 2,000건에 적용해 <strong>판정이 갈린 사람</strong>을 직접 뽑았습니다.</p>
+
+    <div class="grid g4" style="margin:.7em 0">
+      <div class="card"><div class="k">양쪽 모두 거절</div><div class="v">194</div><div class="n">합의</div></div>
+      <div class="card"><div class="k">양쪽 모두 승인</div><div class="v">710</div><div class="n">합의</div></div>
+      <div class="card"><div class="k">규칙만 거절</div><div class="v bad">901</div><div class="n">규칙이 과도하게 거절</div></div>
+      <div class="card"><div class="k">ML만 거절</div><div class="v">1</div><div class="n">거의 없음</div></div>
+    </div>
+
+    <p class="sub">→ 규칙은 <strong>1,095명(54.8%)</strong>을 거절했지만, 그중 <strong>901명(82%)</strong>은 ML 이 승인한 사람입니다. 정답(<code>is_overdue</code>)을 보면 이 901명 대부분이 <strong>정상 고객</strong>이었습니다.</p>
+
+    <h3 style="margin-top:1em">규칙은 거절, ML 은 승인 — 실제 3명</h3>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>고객</th><th>소득</th><th>부채비율</th><th>연체이력</th><th>신용점수</th><th>걸린 규칙</th><th>ML 확률</th><th>실제</th></tr></thead>
+        <tbody>
+          <tr><td>#5420 (54세)</td><td>7,150</td><td>0.11</td><td>0회</td><td>429</td><td>R4 (3점)</td><td class="good">0.000</td><td>정상</td></tr>
+          <tr><td>#3650 (20세)</td><td>7,690</td><td>0.41</td><td>0회</td><td>427</td><td>R4 (3점)</td><td class="good">0.000</td><td>정상</td></tr>
+          <tr><td>#7977 (27세)</td><td>9,013</td><td>0.86</td><td>0회</td><td>439</td><td>R2+R4 (5점)</td><td class="good">0.000</td><td>정상</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="explain" style="margin-top:.9em">
+      <h3>왜 규칙이 틀렸는가</h3>
+      <ul style="margin:.2em 0">
+        <li><strong>#5420</strong> — 부채비율 0.11 로 매우 낮고 연체 이력이 0회인데, 신용점수 429 하나 때문에 <strong>3점을 한 번에</strong> 받아 임계 4 를 넘었습니다. 규칙은 다른 항목이 아무리 좋아도 <strong>한 항목의 실패를 상쇄하지 못합니다.</strong></li>
+        <li><strong>#7977</strong> — 부채비율 0.86 이 높은 것은 사실이나 연체 이력 0회·소득 9,013 입니다. ML 은 부채비율(+1.29)과 소득(−2.49)을 <strong>함께 계산</strong>해 위험이 낮다고 판단했습니다.</li>
+        <li>ML 의 확률이 <strong>0.000</strong> 으로 나온 것은 표준화 후 가중치 합이 매우 크게 음수라는 뜻이며, 이 세 사람은 학습된 결정경계에서 멀리 떨어져 있습니다.</li>
+      </ul>
+    </div>
+
+    <p class="sub" style="margin-top:.8em">이것이 앞 슬라이드의 정확도 차이(<strong>0.5516 → 0.9205</strong>)를 만든 실제 원인입니다. 임계를 4에서 7로 올려도 거절율만 낮아질 뿐, <strong>"한 항목이 전부를 결정하는" 구조는 그대로</strong>입니다.</p>
+  </div>
+</section>
+
+<!-- ══════════ 9. 분류 ══════════ -->
 <section class="slide">
   <div class="wrap">
     <h2>분류 — 불균형 처리의 실제 비용</h2>
@@ -364,7 +473,7 @@
   </div>
 </section>
 
-<!-- ══════════ 8. 그래프 해설 ① ROC ══════════ -->
+<!-- ══════════ 10. 그래프 해설 ① ROC ══════════ -->
 <section class="slide">
   <div class="wrap">
     <h2>그래프 읽기 ① — ROC 곡선</h2>
@@ -397,7 +506,7 @@
   </div>
 </section>
 
-<!-- ══════════ 9. 그래프 해설 ② 혼동행렬 ══════════ -->
+<!-- ══════════ 11. 그래프 해설 ② 혼동행렬 ══════════ -->
 <section class="slide">
   <div class="wrap">
     <h2>그래프 읽기 ② — 혼동행렬</h2>
@@ -434,48 +543,7 @@
   </div>
 </section>
 
-<!-- ══════════ 10. 회귀 ══════════ -->
-<section class="slide">
-  <div class="wrap">
-    <h2>회귀 — α 스윕과 규제의 한계</h2>
-    <div class="grid g2">
-      <div>
-        <div class="tbl">
-          <table>
-            <thead><tr><th>α</th><th>Ridge RMSE</th><th>Lasso RMSE</th></tr></thead>
-            <tbody>
-              <tr><td>0.01</td><td>29.37</td><td>29.37</td></tr>
-              <tr><td>0.1</td><td>29.37</td><td>29.36</td></tr>
-              <tr><td>1</td><td>29.37</td><td>29.38</td></tr>
-              <tr><td>10</td><td>29.37</td><td>33.69</td></tr>
-              <tr class="hl"><td>100</td><td>29.37</td><td class="bad">78.68</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="grid g3" style="margin-top:10px;gap:8px">
-          <div class="card"><div class="k">RMSE</div><div class="v">29.37</div></div>
-          <div class="card"><div class="k">MAE</div><div class="v">23.27</div></div>
-          <div class="card"><div class="k">R²</div><div class="v">0.8607</div></div>
-        </div>
-        <p class="sub">Ridge α=1 기준 · 세 지표 모두 산출(요구는 2개 이상)</p>
-      </div>
-      <div>
-        <h3>두 가지 관찰</h3>
-        <ul>
-          <li><strong>Lasso α=100 에서 계수 전부 0</strong> — 규제가 모델을 평균 예측기로 만드는 지점입니다.</li>
-          <li><strong>RMSE 29.37 ≈ 근사 하한</strong> — 생성 노이즈 σ=30 이므로 더 잘할 여지가 거의 없습니다.</li>
-        </ul>
-        <p class="sub">예측값 범위 107.7 ~ 640.9 → 0~1000 요구를 만족하며 클리핑이 불필요합니다.</p>
-        <div class="card" style="margin-top:10px">
-          <h3>왜 Ridge 는 5개 α 에서 RMSE 가 같은가</h3>
-          <p class="sub" style="margin:0">피처가 6개뿐인 문제라 규제가 개선할 분산이 크지 않습니다. 규제는 <em>이 데이터에서</em> 이득이 없습니다.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ══════════ 11. 그래프 해설 ③ α 경로 ══════════ -->
+<!-- ══════════ 12. 그래프 해설 ③ α 경로 ══════════ -->
 <section class="slide">
   <div class="wrap">
     <h2>그래프 읽기 ③ — α 계수 경로</h2>
@@ -509,7 +577,7 @@
   </div>
 </section>
 
-<!-- ══════════ 12. 앙상블 ══════════ -->
+<!-- ══════════ 13. 앙상블 ══════════ -->
 <section class="slide">
   <div class="wrap">
     <h2>앙상블 — "더 좋다"는 비교군에 달려 있다</h2>
@@ -545,7 +613,7 @@
   </div>
 </section>
 
-<!-- ══════════ 13. 그래프 해설 ④ 중요도 + 곡선 ══════════ -->
+<!-- ══════════ 14. 그래프 해설 ④ 중요도 + 곡선 ══════════ -->
 <section class="slide">
   <div class="wrap">
     <h2>그래프 읽기 ④ — 특징 중요도 · 학습 곡선</h2>
@@ -584,7 +652,7 @@
   </div>
 </section>
 
-<!-- ══════════ 14. 공정 비교 ══════════ -->
+<!-- ══════════ 15. 공정 비교 ══════════ -->
 <section class="slide">
   <div class="wrap">
     <h2>공정 비교 — 같은 입력으로 다시 재기</h2>
@@ -608,7 +676,7 @@
   </div>
 </section>
 
-<!-- ══════════ 15. 누수 방지 ══════════ -->
+<!-- ══════════ 16. 누수 방지 ══════════ -->
 <section class="slide">
   <div class="wrap">
     <h2>누수 방지 — 주장 대신 검사</h2>
@@ -643,31 +711,6 @@
         </div>
         <p class="sub" style="margin-top:.7em">누수 실험: 전체 fit AUC 0.9505 vs 정상 0.9505 — 차이 0.1bp. iid 분할에서는 차이가 거의 없다는 것도 결과로 남겼습니다. 시계열 분할에서는 커집니다.</p>
       </div>
-    </div>
-  </div>
-</section>
-
-<!-- ══════════ 16. 학습과 결과 ══════════ -->
-<section class="slide">
-  <div class="wrap">
-    <h2>학습과 결과 — 검증이 잡아낸 정정</h2>
-    <p class="sub">이 프로젝트에서 실제로 틀렸던 것들. 최종 문서에는 정정된 값만 남기고, 정정 사실은 기록으로 남겼습니다.</p>
-    <div class="tbl" style="margin-top:.5em">
-      <table>
-        <thead><tr><th>발견</th><th>원래 서술</th><th>정정</th></tr></thead>
-        <tbody>
-          <tr><td>하한 라벨 전도</td><td>전원 거절 = 0.8799</td><td>0.8799 는 <strong>전원 승인</strong>, 전원 거절은 0.1200</td></tr>
-          <tr><td>Lasso 유효 피처</td><td>6피처 모두 신호</td><td>노이즈 3개는 α=1 에서 계수 0</td></tr>
-          <tr><td>앙상블 우위 범위</td><td>앙상블이 더 낫다</td><td>트리 대비 AUC 만 · LR 대비는 열세</td></tr>
-          <tr><td>회귀 하한 표현</td><td>이론 하한</td><td>생성 노이즈 σ=30 기준 <strong>근사</strong> 하한</td></tr>
-          <tr><td>탐색 프로토콜</td><td>전체 데이터 탐색</td><td>train 만 탐색으로 수정(선택 누수 제거)</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <div class="grid g3" style="margin-top:16px">
-      <div class="card"><div class="k">게이트</div><div class="v good">4 / 4</div><div class="n">PASS</div></div>
-      <div class="card"><div class="k">미션 원문 항목</div><div class="v good">27 / 27</div><div class="n">check_mission</div></div>
-      <div class="card"><div class="k">README 대조</div><div class="v good">46 / 46</div><div class="n">cross_check</div></div>
     </div>
   </div>
 </section>
@@ -726,12 +769,23 @@ python -m pytest -q                   # 18 passed</code></pre>
   </div>
 </section>
 
-<!-- ══════════ 19. 제약과 갭 ══════════ -->
+<!-- ══════════ 19. 정정과 제약 ══════════ -->
 <section class="slide">
   <div class="wrap">
-    <h2>제약과 갭</h2>
-    <div class="tbl">
-      <table>
+    <h2>정정 이력과 제약</h2>
+    <h3 style="color:var(--accent)">검증이 잡아낸 정정 — 5건</h3>
+    <div class="tbl"><table>
+        <thead><tr><th>발견</th><th>원래 서술</th><th>정정</th></tr></thead>
+        <tbody>
+          <tr><td>하한 라벨 전도</td><td>전원 거절 = 0.8799</td><td>0.8799 는 <strong>전원 승인</strong>, 전원 거절은 0.1200</td></tr>
+          <tr><td>Lasso 유효 피처</td><td>6피처 모두 신호</td><td>노이즈 3개는 α=1 에서 계수 0</td></tr>
+          <tr><td>앙상블 우위 범위</td><td>앙상블이 더 낫다</td><td>트리 대비 AUC 만 · LR 대비는 열세</td></tr>
+          <tr><td>회귀 하한 표현</td><td>이론 하한</td><td>생성 노이즈 σ=30 기준 <strong>근사</strong> 하한</td></tr>
+          <tr><td>탐색 프로토콜</td><td>전체 데이터 탐색</td><td>train 만 탐색으로 수정(선택 누수 제거)</td></tr>
+        </tbody>
+      </table></div>
+    <h3 style="color:var(--accent); margin-top:1em">요구 대비 갭 — 4건</h3>
+    <div class="tbl"><table>
         <thead><tr><th>요구</th><th>현재 상태</th><th>처리</th></tr></thead>
         <tbody>
           <tr><td>범주형 인코딩(요구 3)</td><td>분기 구현·동작 입증, 데이터에 범주형 컬럼 없음</td><td>생성기 수정 금지 → 명세 충돌로 기록</td></tr>
@@ -739,9 +793,8 @@ python -m pytest -q                   # 18 passed</code></pre>
           <tr><td>XGBoost 또는 RF(요구 4)</td><td>RF + GridSearchCV 12조합</td><td>'또는' 조항 → 충족</td></tr>
           <tr><td>GridSearch 프로토콜</td><td>train 8,000 만 탐색(B) 채택</td><td>전체 탐색(A)은 재현용으로 보존</td></tr>
         </tbody>
-      </table>
-    </div>
-    <div class="grid g2" style="margin-top:14px">
+      </table></div>
+<div class="grid g2" style="margin-top:14px">
       <div class="card">
         <h3>환경 제약</h3>
         <p class="sub" style="margin:0">구현 당시 imblearn · xgboost 미설치 → 불균형은 <code>class_weight</code>, 부스팅은 RandomForest 로 대체. 딥러닝 프레임워크는 코드·requirements 어디에도 없습니다.</p>
@@ -751,7 +804,7 @@ python -m pytest -q                   # 18 passed</code></pre>
         <p class="sub" style="margin:0">요구 8개 조항 전부 충족 · 게이트 4/4 · 18 passed. 남은 항목은 데이터 생성기 자체의 명세 충돌 1건이며, 수정 금지 조건 때문에 기록으로만 남깁니다.</p>
       </div>
     </div>
-  </div>
+    </div>
 </section>
 
 <!-- ══════════ 20. 정리 ══════════ -->
