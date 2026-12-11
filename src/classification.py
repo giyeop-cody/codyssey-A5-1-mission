@@ -74,7 +74,7 @@ def run(df) -> dict:
     # 라벨 의미(2026-10-07 재검증 정정): y=1=연체 → 예측 1='연체 예측=거절', 예측 0='정상 예측=승인'.
     #   전원 승인 = 전부 0 예측(아무도 거절 안 함·다수클래스 전략) → acc 0.88
     #   전원 거절 = 전부 1 예측(모두 거절) → acc 0.12
-    # 스터디로그 07 가이드 표에서 두 이름이 뒤바뀐 채 계승되어 있었음(숫자는 같고 라벨만 전도).
+    # 초기 문서에서 두 이름이 뒤바뀐 채 계승되어 있었음(숫자는 같고 라벨만 전도).
     n_te = len(yte)
     ones = np.ones(n_te, dtype=int)
     zeros = np.zeros(n_te, dtype=int)
@@ -106,7 +106,7 @@ def run(df) -> dict:
             }
         )
 
-    # ── 규칙 베이스라인(전체 = probe E1 규약) + test 버전(비교표용 동일 모집단) ─
+    # ── 규칙 베이스라인(전체 모집단 규약) + test 버전(비교표용 동일 모집단) ─
     rule_full = rules_mod.rule_report(df, y_all)
     rule_test = clf_metrics(yte, rules_mod.rule_predict(df.loc[Xte.index]))
     rule_test["거절율"] = float(rules_mod.rule_predict(df.loc[Xte.index]).mean())

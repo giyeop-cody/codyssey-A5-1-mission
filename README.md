@@ -1,158 +1,228 @@
 # A5-1 — 대출 심사 ML 파이프라인
 
-은행 대출 심사 시나리오에서 **규칙 기반 베이스라인 → 회귀 → 분류 → 앙상블**을 하나의 재현 가능한 파이프라인으로 묶은 제출물입니다.
-모든 수치는 `scripts/run_all.py` 가 생성한 `reports/*.json` 에서만 인용하며, README 의 숫자는 `scripts/cross_check_readme.py` 가 전수 대조합니다.
+> 대출 심사 판단을 모델로 대신하는 시나리오를, **규칙 베이스라인에서 시작해 회귀·분류·앙상블로 확장**하고
+> 각 단계의 근거를 실행 결과 파일로 남긴 제출물입니다.
 
 | | |
 |---|---|
-| **발표 자료 (GitHub Pages)** | **https://giyeop-cody.github.io/codyssey-A5-1-mission/** |
-| 발표 자료 (로컬) | `python3 -m http.server 8000` → <http://localhost:8000> |
+| 발표 자료 | [`index.html`](index.html) · https://giyeop-cody.github.io/codyssey-A5-1-mission/ |
 | 전체 분석 표 | [`reports/analysis.md`](reports/analysis.md) |
-| 게이트 판정 결과 | [`reports/gates.json`](reports/gates.json) |
-| 제출 상태 | **제출 상태: 요구 1~8 전 조항 자체검사 PASS · 게이트 4/4 · pytest 18 passed** |
+| 게이트 판정 | [`reports/gates.json`](reports/gates.json) |
+| 제출 상태 | 게이트 4/4 · 원문 27/27 · 자체 12/12 · README 대조 46/46 · 테스트 18 passed |
 
 ---
 
 ## 목차
 
-1. [30초 요약](#1-30초-요약)
-2. [데이터](#2-데이터)
-3. [파이프라인 구조](#3-파이프라인-구조)
-4. [실행 방법](#4-실행-방법)
-5. [재현 방법](#5-재현-방법)
-6. [결과](#6-결과)
-7. [시각 자료](#7-시각-자료)
-8. [산출물 지도](#8-산출물-지도)
-9. [검증과 게이트](#9-검증과-게이트)
-10. [제약과 갭](#10-제약과-갭)
-11. [변경 이력](#11-변경-이력)
+- [1. 과제](#1-과제)
+- [2. 해결 과정](#2-해결-과정)
+- [3. 결과](#3-결과)
+- [4. 시각 자료](#4-시각-자료)
+- [5. 퀵스타트](#5-퀵스타트)
+- [6. 실행 방법](#6-실행-방법)
+- [7. 재현 방법](#7-재현-방법)
+- [8. 레포 구조](#8-레포-구조)
+- [9. 제약과 한계](#9-제약과-한계)
 
 ---
 
-## 1. 30초 요약
+## 1. 과제
 
-| 질문 | 답 | 근거 |
+### 1.1 무엇을 만드는가
+
+은행이 대출 신청자를 심사할 때 **"이 사람이 연체할 가능성이 얼마인가"** 를 예측하는 시스템입니다.
+데이터는 미션에서 제공하는 생성기 `data_gen.py` 가 만드는 합성 신용 데이터이고, 우리는 이 데이터로 두 가지를 동시에 풉니다.
+
+| 문제 | 타깃 | 출력 |
 |---|---|---|
-| 규칙 베이스라인은 쓸 만한가? | **아니다.** acc 0.5516 로 "아무도 거절하지 않는 모델"(0.8799)보다 낮다 | `reports/metrics.json` |
-| 왜 낮은가? | 판단 재료가 아니라 **임계값** 문제다. 임계 4→7 에서 acc 0.5516→0.8955 | `reports/analysis.md` §1 |
-| ML 은 얼마나 나은가? | 같은 6피처 규칙 대비 **F1 약 57%**, **AUC 약 17%** 향상 | `reports/fair-comparison.json` |
-| 앙상블이 최고인가? | **아니다.** AUC 는 트리보다 높지만 정확도·F1 은 LR 이 더 높다 | `reports/ensemble.json` |
-| 회귀는 더 잘할 수 있나? | **없다.** RMSE 29.37 ≈ 생성 노이즈 σ=30 근사 하한 | `reports/regression.json` |
-| 누수는 없는가? | 있다면 검사가 실패한다. assert 4종이 매 실행마다 재검사 | `tests/test_no_leak.py` |
+| **회귀** | `credit_score` | 0~1000 범위의 신용 점수 예측값 |
+| **분류** | `is_overdue` | 0~1 범위의 연체 확률 |
 
-> AUC 0.9505 는 예측력이 아니라 **생성식의 역산**입니다(소득–신용점수 상관 0.728). 실데이터에서 이 값이 나오면 누수를 먼저 의심해야 합니다.
+### 1.2 왜 어려운가
 
----
+| 난점 | 내용 |
+|---|---|
+| **불균형** | 연체율이 **12.01%** 입니다. 전부 "정상"으로 찍어도 정확도 0.88 이 나옵니다. |
+| **하한의 함정** | 그래서 정확도만 보면 아무것도 안 하는 모델이 좋아 보입니다. 비교 기준(하한)을 먼저 세워야 합니다. |
+| **비용 비대칭** | 연체를 놓치는 손실(FN)과 정상 고객을 거절하는 손실(FP)의 크기가 다릅니다. 정확도 하나로 결정할 수 없습니다. |
+| **임계값** | 같은 모델도 임계값을 어디에 두느냐로 정확도와 재현율이 크게 바뀝니다. |
 
-## 2. 데이터
+### 1.3 요구 사항
+
+요구 1~8 전 조항에 대한 대응입니다.
+
+| # | 요구 | 이 제출물의 대응 |
+|---|---|---|
+| 1 | 미션 제공 `data_gen.py` 로 데이터 생성 (수정 금지) | 수정 0 · sha256 기록 |
+| 2 | if-else 규칙 5개 이상 + ML 비교표 | 6규칙 점수제 + 하한 3종 + 공정 비교 |
+| 3 | `Pipeline`/`ColumnTransformer` 전처리 모듈화 | `ColumnTransformer` + `Pipeline` + assert 4종 |
+| 4 | 불균형 처리 후 혼동행렬·ROC | `class_weight` 비교 + 그림 2장 |
+| 4 | Ridge/Lasso α 스윕 + 계수 그래프 | α 5구간 스윕 + 경로 그림 |
+| 4 | RandomForest + GridSearchCV | 12조합 + 단일 트리 비교군 |
+| 최종 | 예측값·확률 출력 | 신용점수 107.7~640.9 · 연체확률 0~1 |
+| 최종 | 비교표(Acc·F1·AUC·Recall) | §3.1 · §3.3 |
+
+### 1.4 데이터
 
 | 항목 | 값 |
 |---|---|
-| 출처 | 미션 제공 `data_gen.py` (수정 0 — sha256 기록) |
 | 크기 | 10,000행 × 8열 |
-| 양성(연체) | 1,201건 · 연체율 **12.01%** |
-| 사용 피처 | 6개 — `age` `annual_income` `spending_score` `debt_ratio` `credit_card_count` `overdue_count_6m` |
-| 타깃 | 회귀 `credit_score` · 분류 `is_overdue` |
-| 분할 | 8:2 stratified, `random_state=42` → test 2,000행(양성 240) |
+| 양성(연체) | 1,201건 · **12.01%** |
+| 입력 피처 | 6개 — `age` `annual_income` `spending_score` `debt_ratio` `credit_card_count` `overdue_count_6m` |
+| 분할 | 8:2 stratified · `random_state=42` · test 2,000행(양성 240) |
 
-생성식의 실제 신호는 3개 항(소득·연체횟수·부채비율)뿐이고, `age`·`spending_score`·`credit_card_count` 는 노이즈 항입니다. 이 사실이 이후 모든 해석의 기준선이 됩니다.
+이 데이터는 **신호 3개 + 노이즈 3개**로 생성됩니다. 이 구조를 먼저 확인해야 이후 해석이 가능합니다.
 
-`data/`·`*.csv` 는 git 추적 대상이 아닙니다(`.gitignore`). 클론 직후 테스트가 자동 생성하며, 시드가 고정이라 항상 같은 csv 가 나옵니다(sha256 은 `reports/data_facts.json`).
-
----
-
-## 3. 파이프라인 구조
-
-```
-data_gen.py (미션 원본, 수정 0)
-      │
-      ▼
-[ E0 데이터 실측 ]  연체율 · 상관 · clip 도달률
-      │
-      ▼
-[ P2 규칙 베이스라인 ]  if-else 6규칙 · 임계 스윕 4/5/6/7 · 하한 3종
-      │
-      ▼
-[ P3 전처리 ]  ColumnTransformer(median → StandardScaler) + Pipeline
-      │        └ fit 은 train 에만 (assert 4종이 검사)
-      ├──────────────┬──────────────┬──────────────┐
-      ▼              ▼              ▼              ▼
-[ P4 회귀 ]     [ P5 분류 ]     [ P6 앙상블 ]   [ 공정 비교 ]
-Ridge/Lasso     LR(None/bal)    RF GridSearch   같은 6피처 규칙
-α 0.01~100      임계 스윕       + 단일 트리     vs ML
-      │              │              │              │
-      └──────────────┴──────────────┴──────────────┘
-                      ▼
-            [ P7·P8 재현 계층 ]
-   run_all → reports/*.json · figures/*.png
-   record_gates → gates.json
-   check_mission · cross_check_readme · pytest
-```
-
-코드는 `src/` 9모듈 + `scripts/` 5스크립트로만 구성되며 노트북은 쓰지 않습니다.
-
-| 모듈 | 역할 |
-|---|---|
-| `src/rules.py` | 6규칙 점수제 · 임계 스윕 |
-| `src/fair_rules.py` | ML 과 같은 6피처만 쓰는 공정 규칙 |
-| `src/features.py` | 전처리 Pipeline · `IncomeBucket` |
-| `src/regression.py` | Ridge/Lasso α 스윕 |
-| `src/classification.py` | LR · 하한 · 비용 · 누수 검사 |
-| `src/ensemble.py` | RF GridSearch · 단일 트리 비교 |
-| `src/fair_comparison.py` | 공정 비교 · OOF 임계 선택 |
-| `src/report.py` | 표·그림 렌더 |
-
----
-
-## 4. 실행 방법
-
-요구 사항: Python **3.10 이상**, 의존성은 scikit-learn·pandas·numpy·matplotlib(+테스트용 pytest) 뿐입니다.
-
-```bash
-git clone https://github.com/giyeop-cody/codyssey-A5-1-mission.git
-cd codyssey-A5-1-mission
-pip install -r requirements.txt
-
-python scripts/run_all.py     # 전체 실행 (~80초): data/ 생성 + reports/ + figures/ 갱신
-```
-
-`run_all.py` 한 번이면 데이터 생성부터 표·그림까지 전부 끝납니다. 개별 확인은 아래 명령을 씁니다.
-
-```bash
-python scripts/record_gates.py        # 게이트 4/4 판정 → reports/gates.json
-python scripts/check_mission.py       # 미션 원문 조항 + 자체 항목 점검 (미달 시 exit 1)
-python scripts/cross_check_readme.py  # README 숫자를 reports/*.json 과 전수 대조
-python -m pytest -q                   # 18 passed
-```
-
----
-
-## 5. 재현 방법
-
-재현성은 "같은 명령이 같은 파일을 만든다"로 정의하고, 아래 4가지를 매번 검사합니다.
-
-| 항목 | 방법 | 확인 |
+| 피처 | 성격 | 신용점수 상관 |
 |---|---|---|
-| 시드 단일 출처 | `config.py` 의 `SEED=42` 하나만 사용 | `test_repo_shape.py` 가 분산된 시드 리터럴을 금지 |
-| 데이터 고정 | `data_gen.py` 미수정 + csv sha256 기록 | `check_mission.py` · `reports/data_facts.json` |
-| 산출물 고정 | `run_all.py` 재실행 시 `reports/*.json` 수치 필드 동일 | 숫자 드리프트 0 |
-| 문서 일치 | README 의 모든 숫자를 reports 에서 재구성 | `cross_check_readme.py` 46개 전수 대조 |
-
-검증된 환경:
-
-| Python | scikit-learn | pandas | numpy | 결과 |
-|---|---|---|---|---|
-| 3.13.16 | 1.6.1 | 2.2.3 | 2.3.5 | 커밋된 reports 생성 환경 |
-| 3.10.20 | 호환 최신 | – | – | run_all · 게이트 4/4 · 18 passed |
-| 3.11.2 | 1.9.1 | 3.1.2 | 2.4.6 | run_all · 게이트 4/4 · 18 passed (부동소수 마지막 자리 차이만) |
-
-`reports/data_facts.json` 의 `환경` 블록은 실행 시점의 실측값을 기록하므로 이 필드만은 환경에 따라 달라집니다. 나머지 수치 필드는 동일합니다.
+| annual_income | 신호 | 0.728 |
+| overdue_count_6m | 신호 | −0.447 |
+| debt_ratio | 신호 | −0.370 |
+| age · spending_score · credit_card_count | 노이즈 | ≈ 0 |
 
 ---
 
-## 6. 결과
+## 2. 해결 과정
 
-### 6.1 베이스라인 vs ML 비교 (요구 2·3)
+여섯 단계로 진행했고, 각 단계에서 **측정 → 확인 → 다음 결정** 을 반복했습니다.
+
+```
+data_gen.py (미션 원본)
+      │
+      ▼
+[1] 데이터 실측 ──→ 연체율 12.01% · clip 도달률 0.00%
+      │
+      ▼
+[2] 규칙 베이스라인 ──→ 규칙 0.5516 < 하한 0.8799  ← 문제 발견
+      │
+      ▼
+[3] 전처리 파이프라인 ──→ fit 은 train 에만 (assert 4종)
+      │
+      ├──────────┬──────────┬──────────┐
+      ▼          ▼          ▼          ▼
+[4] 회귀    [5] 분류    [6] 앙상블   공정 비교
+Ridge/Lasso  LR+임계    RF+트리     같은 6피처
+      │          │          │          │
+      └──────────┴──────────┴──────────┘
+                     ▼
+            재현 계층 (run_all · record_gates · 대조)
+```
+
+### 2.1 데이터 실측
+
+연체율 12.01% 로 명세의 "약 10~15%" 안에 들어옵니다. `credit_score` 는 78~676 에 분포하며 clip 상·하한 도달률이 **0.00%** 입니다.
+
+> 처음에는 "clip 이 상관을 깎는다"는 가설을 세웠지만, 실측 결과 도달률이 0 이라 **가설을 기각**했습니다.
+
+### 2.2 규칙 베이스라인 — 첫 번째 발견
+
+6개 조건에 점수를 매기고 합계가 임계값 이상이면 거절하는 모델을 만들었습니다.
+
+| 모델 | 정확도 |
+|---|---|
+| 규칙 (임계 4) | **0.5516** |
+| 전원 승인 (아무도 거절하지 않음) | **0.8799** |
+
+**규칙이 "아무것도 안 하는 모델"보다 나쁩니다.** 원인을 찾기 위해 임계값을 옮겨보았습니다.
+
+| 임계 | 거절율 | 정확도 | 재현율 |
+|---|---|---|---|
+| 4 | 55.8% | 0.5516 | 0.9559 |
+| 5 | 48.4% | 0.6220 | 0.9417 |
+| 6 | 16.9% | 0.8375 | 0.5287 |
+| 7 | 8.6% | **0.8955** | 0.4230 |
+
+**결론: 문제는 판단 방향이 아니라 임계값이었습니다.** 거절율이 정확도를 결정하고, 하한(0.8799)을 넘으려면 거절 비율을 8.6% 수준까지 낮춰야 합니다.
+
+규칙의 AUC 가 0.8359 인데도 정확도가 낮은 이유도 같습니다. AUC 는 **판정이 아니라 점수(0~11)의 분리력**이고, 순위는 맞지만 임계가 틀렸던 것입니다.
+
+### 2.3 전처리 파이프라인
+
+`ColumnTransformer` 로 (수치형: 중앙값 대치 → 표준화)를 묶고 `Pipeline` 안에 넣었습니다. 핵심은 **fit 이 train 에서만** 일어나야 한다는 점입니다.
+
+이를 문서에 적는 대신 **검사 4종으로 고정**했습니다.
+
+| 검사 | 내용 |
+|---|---|
+| 1 | 스케일러 통계가 train 과 일치하는가 |
+| 2 | 임퓨터 통계가 train 과 일치하는가 |
+| 3 | 시드·분할이 재현되는가 |
+| 4 | csv 가 추적되지 않는가 |
+| 구분력 | **일부러 전체 데이터에 fit 하면 검사가 실패하는가** |
+
+### 2.4 회귀 — 개선 여지의 확인
+
+| α | Ridge RMSE | Lasso RMSE | Lasso 계수(소득/연체/부채) |
+|---|---|---|---|
+| 0.01 | 29.37 | 29.37 | 57.82 / −36.05 / −28.81 |
+| 0.1 | 29.37 | 29.36 | 57.73 / −35.96 / −28.72 |
+| 1 | 29.37 | 29.38 | 56.86 / −35.06 / −27.83 |
+| 10 | 29.37 | 33.69 | 48.06 / −26.08 / −19.00 |
+| 100 | 29.37 | **78.68** | **0 / 0 / 0** |
+
+- Ridge α=1: **RMSE 29.37 · MAE 23.27 · R² 0.8607**
+- 예측값 범위 **107.7 ~ 640.9** → 0~1000 요구 충족, 클리핑 불필요
+- 생성 노이즈가 σ=30 이므로 **RMSE≈30 이 근사 하한**입니다. 29.37 은 이미 그 안입니다.
+- Lasso 는 α=100 에서 계수가 전부 0이 됩니다. 규제가 모델을 평균 예측기로 만드는 지점입니다.
+
+### 2.5 분류 — 불균형 처리의 실제 비용
+
+| | 정확도 | 재현율 | F1 | AUC | FN | FP |
+|---|---|---|---|---|---|---|
+| `class_weight=None` | 0.9205 | 0.5750 | 0.6345 | 0.9505 | 102 | 57 |
+| `class_weight='balanced'` | 0.8785 | 0.8750 | 0.6335 | 0.9505 | **30** | **213** |
+
+FN·FP 이동: **FN 102→30, FP 57→213** — 놓친 연체자 **72명을 회수**하는 대신 건전 고객 거절 **156건**을 지불했습니다. 이 교환이 이득인지는 손실 비율에 달려 있습니다.
+
+**손익분기: L/C = 156/72 ≈ 2.17** — 연체 1건 손실이 기회손실의 2.17배를 넘으면 `balanced` 가 유리합니다.
+
+AUC 가 0.9505 로 변하지 않는 이유는, 가중치가 순위를 바꾸지 않고 결정경계만 옮기기 때문입니다.
+
+### 2.6 앙상블 — 비교군에 따라 답이 다르다
+
+RandomForest + GridSearchCV 12조합. 탐색은 test 를 보지 않고 **train 8,000 에서만** 수행했습니다(5-fold).
+
+| | 값 |
+|---|---|
+| CV best AUC | 0.9478 |
+| test AUC | 0.9418 |
+| CV−test 격차 | 0.0060 |
+
+| 비교 | AUC | 정확도 | F1 | 판정 |
+|---|---|---|---|---|
+| RF vs **Logistic Regression** | 0.9418 < 0.9505 | 0.9100 < 0.9205 | 0.5161 < 0.6345 | **RF 열세** |
+| RF vs **단일 트리** | 0.9418 > 0.9201 | 0.9100 < 0.9115 | 0.5161 < 0.6075 | **AUC 만 우위** |
+
+**"앙상블이 더 낫다"는 트리 대비 AUC 순위에서만 성립합니다.** 선형 모델보다는 낮습니다.
+
+### 2.7 공정 비교 — 조건을 맞춰 다시 측정
+
+앞의 규칙은 `credit_score`(라벨의 파생 원천)를 읽는 **비대칭 비교**였습니다. 그래서 ML 과 **같은 6피처만** 쓰는 규칙으로 다시 비교했습니다. RF 의 임계값은 test 가 아니라 train 의 5-fold OOF F1 로만 골랐습니다(**0.25**).
+
+| 모델 | Acc | Prec | Rec | F1 | AUC | TN,FP,FN,TP |
+|---|---|---|---|---|---|---|
+| 규칙 베이스라인(같은 6피처·임계4) | 0.8525 | 0.4014 | 0.4667 | 0.4316 | 0.8108 | 1593,167,128,112 |
+| Logistic Regression | 0.9205 | 0.7077 | 0.5750 | 0.6345 | 0.9505 | 1703,57,102,138 |
+| Random Forest(임계 0.5) | 0.9100 | 0.7273 | 0.4000 | 0.5161 | 0.9418 | 1724,36,144,96 |
+| Random Forest(OOF 임계 0.25) | 0.9095 | 0.5913 | 0.7958 | 0.6785 | 0.9418 | 1628,132,49,191 |
+
+### 2.8 검증이 잡아낸 정정
+
+작업 과정에서 **가정이 틀렸음이 드러난 5건**입니다. 최종 문서에는 정정된 값만 남기고, 정정 사실은 기록으로 남겼습니다.
+
+| 발견 | 처음 서술 | 정정 |
+|---|---|---|
+| 하한 라벨 전도 | 전원 거절 = 0.8799 | 0.8799 는 **전원 승인**, 전원 거절은 0.1200 |
+| Lasso 유효 피처 | 6피처 모두 신호 | 노이즈 3개는 α=1 에서 이미 계수 0 |
+| 앙상블 우위 | 앙상블이 더 낫다 | 트리 대비 AUC 만 · LR 대비는 열세 |
+| 회귀 하한 | 이론 하한 | σ=30 기준 **근사** 하한 |
+| 탐색 프로토콜 | 전체 데이터 탐색 | train 만 탐색으로 수정(선택 누수 제거) |
+
+---
+
+## 3. 결과
+
+### 3.1 베이스라인 vs ML 전체 비교
 
 | 모델 | 평가 | Acc | Prec | Rec | F1 | AUC | TN,FP,FN,TP |
 |---|---|---|---|---|---|---|---|
@@ -168,43 +238,27 @@ python -m pytest -q                   # 18 passed
 | RF + GridSearch(12조합) | test 2,000 | 0.9100 | 0.7273 | 0.4000 | 0.5161 | 0.9418 | 1724,36,144,96 |
 | 단일 트리 DecisionTree(6조합) | test 2,000 | 0.9115 | 0.6493 | 0.5708 | 0.6075 | 0.9201 | 1686,74,103,137 |
 
-읽는 법 세 가지:
+### 3.2 정리 — 네 가지 결론
 
-1. **하한이 가장 강한 기준선이다.** 규칙(0.5516) < 전원 승인(0.8799). 이 사실을 먼저 적는다.
-2. **규칙의 AUC 0.8359 는 판정이 아니라 점수(0~11)의 분리력**이다. 순위는 맞고 임계가 틀렸다는 뜻이다.
-3. **AUC 는 작동점과 무관하다.** LR None 과 balanced 의 AUC 가 0.9505 로 같은 이유다.
+| 결론 | 근거 |
+|---|---|
+| **1. 하한이 가장 강한 기준선이다** | 규칙 0.5516 < 전원 승인 0.8799 |
+| **2. 규칙의 실패는 임계값이었다** | 임계 4→7 에서 정확도 0.5516 → 0.8955 |
+| **3. ML 은 같은 조건에서 우위다** | F1 약 57% 향상(0.4316→0.6785) · AUC 약 17% 향상(0.8108→0.9505) |
+| **4. 앙상블이 최고는 아니다** | RF AUC 0.9418 < LR 0.9505 · 단일 트리 대비 AUC 만 우위 |
 
-### 6.2 규칙의 임계값 스윕
+### 3.3 성능 향상 요약
 
-| 임계 | 거절율 | Acc | Prec | Rec | F1 |
-|---|---|---|---|---|---|
-| 4 | 55.8% | 0.5516 | 0.2058 | 0.9559 | 0.3386 |
-| 5 | 48.4% | 0.6220 | 0.2336 | 0.9417 | 0.3744 |
-| 6 | 16.9% | 0.8375 | 0.3749 | 0.5287 | 0.4387 |
-| 7 | 8.6% | 0.8955 | 0.5907 | 0.4230 | 0.4930 |
+- **F1-Score 약 57% 향상**(0.4316→0.6785, RF·OOF 임계) — 같은 규칙 대비.
+- **LR 은 약 47%** 향상 — 임계 이동 없이 얻은 값입니다.
+- **AUC 약 17% 향상**(0.8108→0.9505, LR) — 순위 자체가 개선된 폭입니다.
+- **RF 는 약 16%** 향상 — AUC 는 LR 보다 낮고, 임계를 옮겨도 AUC 는 그대로입니다.
 
-거절율이 acc 를 결정합니다. 전원 승인 하한(0.8799)을 넘으려면 거절 비율을 8.6% 수준까지 낮춰야 합니다. 규칙의 실패는 방향이 아니라 임계값이었습니다.
+### 3.4 비용 관점
 
-### 6.3 공정 비교 — 같은 6피처 규칙 vs ML (test 2,000)
+정확도 4.2%p 를 내주고 재현율 30%p 를 얻는 교환입니다. 손익분기 L/C 는 **2.17**.
 
-위 표의 규칙은 `credit_score`(라벨의 파생 원천)를 읽는 비대칭 비교입니다. 아래는 ML 과 **같은 6개 입력만** 쓰는 if-else 6규칙(`src/fair_rules.py`, 점수 ≥ 4 → 거절)과 같은 test 2,000 에서 비교한 결과입니다. RF 의 임계값은 test 를 보지 않고 train 8,000 의 5-fold OOF F1 로만 골랐습니다(**0.25**).
-
-| 모델 | Acc | Prec | Rec | F1 | AUC | TN,FP,FN,TP |
-|---|---|---|---|---|---|---|
-| 규칙 베이스라인(같은 6피처·임계4) | 0.8525 | 0.4014 | 0.4667 | 0.4316 | 0.8108 | 1593,167,128,112 |
-| Logistic Regression(`class_weight=None`) | 0.9205 | 0.7077 | 0.5750 | 0.6345 | 0.9505 | 1703,57,102,138 |
-| Random Forest 튜닝(임계 0.5) | 0.9100 | 0.7273 | 0.4000 | 0.5161 | 0.9418 | 1724,36,144,96 |
-| Random Forest 튜닝(OOF 임계 0.25) | 0.9095 | 0.5913 | 0.7958 | 0.6785 | 0.9418 | 1628,132,49,191 |
-
-**요약** — ML 모델이 같은 입력의 규칙 베이스라인 대비 **F1-Score 약 57% 향상**(0.4316→0.6785, RF·OOF 임계)이고, LR 은 약 47% 향상입니다. **AUC 약 17% 향상**(0.8108→0.9505, LR)이며 RF 는 약 16% 향상입니다. 단, RF 의 임계 이동은 Recall 을 높이고 Precision 을 낮춘 작동점 이동이며 AUC 는 바뀌지 않습니다.
-
-### 6.4 불균형 처리와 비용 (G3)
-
-`class_weight` None → balanced: **acc 0.9205→0.8785, FN 102→30, FP 57→213**, AUC 0.9505 불변(가중치는 순위를 바꾸지 않고 결정경계만 옮깁니다).
-
-정확도 4.2%p 를 내주고 놓친 연체자 72명(71%)을 줄이는 대신, 건전 고객 거절이 156건 늘었습니다.
-
-| L/C (FN 손실 / FP 손실) | None 비용 | balanced 비용 | 유리한 쪽 |
+| L/C | None 비용 | balanced 비용 | 유리한 쪽 |
 |---|---|---|---|
 | 1.0 | 159 | 243 | None |
 | 2.0 | 261 | 273 | None |
@@ -213,84 +267,50 @@ python -m pytest -q                   # 18 passed
 | 5.0 | 567 | 363 | balanced |
 | 10.0 | 1077 | 513 | balanced |
 
-**손익분기(역산): L/C = 156/72 ≈ 2.17** — 연체 1건 손실이 기회손실의 2.17배를 넘으면 balanced 가 유리합니다.
-
-**연체 확률(0~1) 출력** — 고객별 예측 확률 5건은 `reports/metrics.json` `예측확률_샘플`(피처 → 확률 → 판정 → 실제)과 `reports/analysis.md` §2 표에 있습니다.
-
-### 6.5 회귀 — Ridge / Lasso α 스윕 (G4)
-
-| α | Ridge RMSE | Lasso RMSE | Lasso 계수(소득/연체/부채) |
-|---|---|---|---|
-| 0.01 | 29.37 | 29.37 | 57.82 / −36.05 / −28.81 |
-| 0.1 | 29.37 | 29.36 | 57.73 / −35.96 / −28.72 |
-| 1 | 29.37 | 29.38 | 56.86 / −35.06 / −27.83 |
-| 10 | 29.37 | 33.69 | 48.06 / −26.08 / −19.00 |
-| 100 | 29.37 | **78.68** | **0 / 0 / 0** |
-
-- **Ridge(α=1)**: RMSE 29.37 · MAE 23.27 · R² 0.8607 — 요구된 3개 지표를 모두 산출.
-- **Lasso 첫 RMSE 29.37** — α=0.01 에서는 Ridge 와 사실상 동일합니다(Ridge 29.3667 / Lasso 29.3660).
-- **Lasso α=100 은 계수 전부 0** — 규제가 모델을 평균 예측기로 만드는 지점입니다.
-- 예측값 범위는 107.7 ~ 640.9 로 0~1000 요구를 만족하며 클리핑이 필요 없습니다.
-- 생성 노이즈 σ=30 이므로 RMSE≈30 이 근사 하한입니다. 29.37 은 그 범위 안입니다.
-
-### 6.6 앙상블 — RF + GridSearchCV
-
-탐색 공간은 12조합(n_estimators [100,200] × max_depth [None,6,12] × min_samples_leaf [1,5], scoring=roc_auc)입니다. 채택 파라미터는 `max_depth=6, min_samples_leaf=5, n_estimators=200`.
-
-| 항목 | 값 |
-|---|---|
-| CV best AUC | 0.9478 |
-| test AUC | 0.9418 |
-| CV−test 격차 | 0.0060 |
-| 탐색 데이터 | train 8,000 만 (5-fold) |
-
-앙상블이 단일 모델을 이기는지는 비교군에 따라 다릅니다.
-
-| 비교 | AUC | Acc | F1 | 판정 |
-|---|---|---|---|---|
-| RF vs LR | 0.9418 < 0.9505 | 0.9100 < 0.9205 | 0.5161 < 0.6345 | RF 열세 |
-| RF vs 단일 트리 | 0.9418 > 0.9201 | 0.9100 < 0.9115 | 0.5161 < 0.6075 | AUC 만 우위 |
-
-즉 "앙상블이 낫다"는 **AUC 순위 기준 트리 대비에서만** 성립합니다. 임계 0.5 에서 RF 의 재현율이 0.4000 으로 낮기 때문입니다.
-
-### 6.7 특징 중요도
+### 3.5 특징 중요도 — 무엇을 보고 판단하는가
 
 | 피처 | 중요도 | 생성식 대응 |
 |---|---|---|
 | annual_income | **0.5114** | income/100 × 3 |
 | overdue_count_6m | 0.2526 | overdue × 50 |
 | debt_ratio | 0.1711 | debt × 100 |
-| spending_score | 0.0279 | 노이즈 항 |
-| age | 0.0232 | 노이즈 항 |
-| credit_card_count | 0.0137 | 노이즈 항 |
+| spending_score | 0.0279 | 노이즈 |
+| age | 0.0232 | 노이즈 |
+| credit_card_count | 0.0137 | 노이즈 |
 
-importance 1위는 annual_income 0.5114 입니다. 상위 3개가 생성식 3개 항과 그대로 대응하고 나머지 3개는 낮습니다. 이는 모델이 신호를 찾은 것이 아니라 **생성 규칙을 복원**했다는 뜻입니다. 소득–신용점수 상관은 0.728 입니다.
+상위 3개가 생성식 3개 항과 그대로 대응합니다. importance 1위는 annual_income 0.5114 입니다.
+이는 모델이 신호를 **발견**한 것이 아니라 생성 규칙을 **복원**했다는 뜻입니다.
 
-### 6.8 누수 방지 (G2)
+### 3.6 재현성 지표
 
-전처리는 `ColumnTransformer`(수치형: median 대치 → StandardScaler)와 `Pipeline` 으로 묶고, **fit 은 전부 Pipeline 안에서 train 에만** 수행합니다.
-
-| 검사 | 내용 |
+| 항목 | 결과 |
 |---|---|
-| assert 1 | 스케일러 통계가 train 과 일치(전체 편차 ≠ 0) |
-| assert 2 | 임퓨터 통계가 train 과 일치 |
-| assert 3 | 시드·분할 재현 |
-| assert 4 | csv 미추적 |
-| 구분력 | 의도적으로 전체에 fit 하면 검사가 실패 |
+| Pipeline 5-fold CV | **0.9534 ± 0.0023** |
+| 무작위 AUC (지표 점검) | 0.4810 (기대 ≈0.5) |
+| 누수 실험(전체 fit) vs 정상 | 0.9505 vs 0.9505 (차이 0.1bp) |
+| 데이터 sha256 | 재실행 시 동일 |
+| README 숫자 대조 | 46 / 46 |
 
-Pipeline 5-fold CV ROC-AUC 는 **0.9534 ± 0.0023** 이고, 누수 실험(전체 fit)은 AUC 0.9505 vs 0.9505 로 차이가 0.1bp 입니다. iid 분할에서는 차이가 거의 없다는 것도 측정 결과로 기록합니다. 무작위 점수 AUC 0.4810 은 지표 파이프라인 자체 점검입니다.
+### 3.7 검증 현황
+
+| 검사 | 결과 |
+|---|---|
+| 게이트 (G1 하한·G2 누수·G3 비용·G4 규제) | **4 / 4 PASS** |
+| 미션 원문 항목 | **27 / 27 PASS** |
+| 자체 항목 | **12 / 12 PASS** |
+| 테스트 | **18 passed** (STRICT 모드 포함, skip 0) |
 
 ---
 
-## 7. 시각 자료
+## 4. 시각 자료
 
 **ROC 곡선 · 혼동행렬**
 
 <img src="figures/03_roc.png" width="47%" alt="ROC 곡선"> <img src="figures/02_confusion.png" width="47%" alt="혼동행렬">
 
-**α 계수 경로 (규제가 모델을 죽이는 지점)**
+**α 계수 경로 — 규제가 모델을 죽이는 지점**
 
-<img src="figures/01_alpha_path.png" width="70%" alt="Ridge/Lasso alpha path">
+<img src="figures/01_alpha_path.png" width="72%" alt="Ridge/Lasso alpha path">
 
 **특징 중요도 · 학습 곡선**
 
@@ -298,88 +318,187 @@ Pipeline 5-fold CV ROC-AUC 는 **0.9534 ± 0.0023** 이고, 누수 실험(전체
 
 ---
 
-## 8. 산출물 지도
+## 5. 퀵스타트
 
-```
-data_gen.py          미션 원본 생성기 (수정 0)
-config.py            시드·분할·α격자 단일 출처
-src/                 9 모듈 (규칙·전처리·회귀·분류·앙상블·공정비교·리포트)
-scripts/             5 스크립트 (run_all·record_gates·check_mission·cross_check·공정비교)
-tests/               3 파일 · 18 테스트 (게이트 4 + 레포 구조 4 + 누수·검사 10)
-reports/             10 JSON + analysis.md  ← 모든 숫자의 출처
-figures/             5 PNG
-index.html           발표 자료 (GitHub Pages)
-docs/                학습맵 발췌 · 개선 기록 · 재검증 기록
+가장 빠른 확인 경로입니다. **3개 명령**이면 끝납니다.
+
+```bash
+pip install -r requirements.txt
+python scripts/run_all.py     # 전체 재생성 (~80초)
+python -m pytest -q           # 18 passed
 ```
 
-`reports/` 의 JSON 은 손으로 고치지 않습니다. `run_all.py` 가 다시 만들고 `cross_check_readme.py` 가 README 와 대조합니다.
+발표 자료를 보려면:
+
+```bash
+python3 -m http.server 8000   # → http://localhost:8000
+```
+
+> `run_all.py` 는 `data/finance_data.csv` 가 없으면 미션 원본 `data_gen.py` 를 자동 실행해 만들기 때문에, 별도로 데이터를 준비할 필요가 없습니다.
 
 ---
 
-## 9. 검증과 게이트
+## 6. 실행 방법
 
-| 게이트 | 요지 | 판정 |
-|---|---|---|
-| G1 하한 | 규칙이 하한보다 낮다는 사실을 병기 | PASS |
-| G2 누수 방지 | assert 4종 + 구분력 + Pipeline CV | PASS |
-| G3 비용 | acc 변화와 FN·FP·손익분기를 동시 표기 | PASS |
-| G4 실패 노출 | Lasso α=100 계수 소멸을 표와 그림에 표시 | PASS |
+### 6.1 환경
 
-| 검사 명령 | 결과 |
+| 항목 | 요구 |
 |---|---|
-| `python scripts/check_mission.py` | 원문 27/27 · 자체 12/12 PASS |
-| `python scripts/cross_check_readme.py` | 46개 전수 대조 PASS |
-| `MISSION_STRICT=1 python -m pytest -q` | 18 passed (skip 0) |
+| Python | **3.10 이상** (3.10.20 · 3.11.2 · 3.13.16 에서 확인) |
+| 필수 라이브러리 | scikit-learn · pandas · numpy · matplotlib |
+| 테스트 도구 | pytest |
+| 사용하지 않음 | 딥러닝 프레임워크 · imblearn · xgboost |
+
+### 6.2 설치
+
+```bash
+git clone https://github.com/giyeop-cody/codyssey-A5-1-mission.git
+cd codyssey-A5-1-mission
+pip install -r requirements.txt
+```
+
+### 6.3 전체 실행
+
+```bash
+python scripts/run_all.py
+```
+
+이 한 명령이 아래를 순서대로 수행합니다.
+
+| 단계 | 산출물 |
+|---|---|
+| 데이터 확보 | `data/finance_data.csv` (없을 때만 생성) |
+| 데이터 실측 | `reports/data_facts.json` |
+| 규칙·분류·회귀·앙상블 | `reports/metrics.json` · `regression.json` · `ensemble.json` |
+| 공정 비교 | `reports/fair-comparison.json` |
+| 표·그림 렌더 | `reports/analysis.md` · `figures/*.png` |
+
+### 6.4 개별 실행
+
+| 명령 | 역할 |
+|---|---|
+| `python scripts/record_gates.py` | 게이트 4개 판정 → `reports/gates.json` |
+| `python scripts/check_mission.py` | 미션 조항 + 자체 항목 점검 (미달 시 exit 1) |
+| `python scripts/cross_check_readme.py` | README 숫자를 `reports/*.json` 과 전수 대조 |
+| `python -m pytest -q` | 테스트 18개 |
+| `MISSION_STRICT=1 python -m pytest -q` | 제출 직전 모드 (skip 도 실패로 간주) |
+
+### 6.5 발표 자료
+
+`index.html` 은 외부 의존성 없는 단일 파일입니다.
+
+| 조작 | 동작 |
+|---|---|
+| `←` `→` `Space` | 슬라이드 이동 |
+| `F` | 전체화면 |
+| `P` | 인쇄 / PDF 저장 |
+| 클릭 · 스와이프 | 이동 (모바일) |
 
 ---
 
-## 10. 제약과 갭
+## 7. 재현 방법
+
+### 7.1 재현성의 정의
+
+"**같은 명령이 같은 파일을 만든다**"로 정의하고, 네 가지를 매번 검사합니다.
+
+| 항목 | 방법 | 확인 수단 |
+|---|---|---|
+| 시드 단일 출처 | `config.py` 의 `SEED=42` 만 사용 | 테스트가 분산된 시드 리터럴을 금지 |
+| 데이터 고정 | `data_gen.py` 미수정 + sha256 기록 | `check_mission.py` · `reports/data_facts.json` |
+| 산출물 고정 | `run_all.py` 재실행 후 수치 필드 비교 | 숫자 드리프트 0 |
+| 문서 일치 | README 숫자를 reports 에서 재구성 | `cross_check_readme.py` 46개 |
+
+### 7.2 재현 절차
+
+```bash
+# 1) 클린 클론에서 시작
+git clone https://github.com/giyeop-cody/codyssey-A5-1-mission.git
+cd codyssey-A5-1-mission
+pip install -r requirements.txt
+
+# 2) 전체 재생성
+python scripts/run_all.py
+
+# 3) 상태 확인 — 아래 4개가 모두 통과해야 함
+python scripts/check_mission.py
+python scripts/cross_check_readme.py
+python scripts/record_gates.py
+MISSION_STRICT=1 python -m pytest -q
+```
+
+### 7.3 데이터 해시 확인
+
+`reports/data_facts.json` 의 `해시` 블록에 `data_gen.py` 와 `finance_data.csv` 의 sha256 이 기록되어 있습니다.
+다른 환경에서 재생성해도 시드가 고정이므로 같은 해시가 나옵니다.
+
+### 7.4 검증된 환경
+
+| Python | scikit-learn | pandas | numpy | 결과 |
+|---|---|---|---|---|
+| 3.13.16 | 1.6.1 | 2.2.3 | 2.3.5 | 커밋된 reports 생성 환경 |
+| 3.10.20 | 호환 최신 | – | – | 실행 · 게이트 4/4 · 18 passed |
+| 3.11.2 | 1.9.1 | 3.1.2 | 2.4.6 | 실행 · 게이트 4/4 · 18 passed |
+
+버전이 달라도 수치 필드는 동일하고, 부동소수 마지막 자리만 차이가 납니다.
+`data_facts.json` 의 `환경` 블록은 **실행 시점의 실측값**을 기록하는 필드이므로 이 부분만 환경에 따라 달라집니다.
+
+---
+
+## 8. 레포 구조
+
+```
+data_gen.py          미션 제공 생성기 (수정 0)
+config.py            시드·분할·α격자 단일 출처
+src/                 9개 모듈
+  rules.py             규칙 6개·임계 스윕
+  fair_rules.py        같은 6피처만 쓰는 공정 규칙
+  features.py          Pipeline·ColumnTransformer
+  regression.py        Ridge/Lasso α 스윕
+  classification.py    LR·하한·비용·누수 검사
+  ensemble.py          RF GridSearch·단일 트리 비교
+  fair_comparison.py   공정 비교·OOF 임계 선택
+  report.py            표·그림 렌더
+scripts/             5개 실행 스크립트
+  run_all.py           전체 파이프라인
+  record_gates.py      게이트 판정
+  check_mission.py     미션 항목 점검
+  cross_check_readme.py  숫자 대조
+  evaluate_fair_comparison.py  공정 비교 단독 실행
+tests/               3개 파일 · 18개 테스트
+reports/             10개 JSON + analysis.md
+figures/             5장 PNG
+index.html           발표 자료 (20장)
+```
+
+| 산출물 | 성격 |
+|---|---|
+| `reports/*.json` | **모든 숫자의 유일한 출처** — 손으로 고치지 않음 |
+| `figures/*.png` | `run_all.py` 가 생성 |
+| `README.md` | reports 의 숫자만 인용 (스크립트가 대조) |
+| `data/`·`*.csv` | git 미추적 · 실행 시 자동 생성 |
+
+---
+
+## 9. 제약과 한계
+
+### 9.1 명세 대응
 
 | 요구 | 현재 | 처리 |
 |---|---|---|
-| 범주형 인코딩(요구 3) | 분기 구현·동작 입증(`OneHotEncoder`), 데이터에 범주형 컬럼 없음 | 생성기 수정 금지 → 명세 충돌로 기록 |
-| SMOTE 또는 class_weight(요구 4) | `class_weight='balanced'` + 임계값 이동 채택 | 미션 조항이 '또는' → 충족. imblearn 0.14.2 로 SMOTE 를 별도 실측했고 효과는 사실상 동일 |
-| XGBoost 또는 RF(요구 4) | RF + GridSearchCV 12조합 | '또는' 조항 충족 |
-| GridSearch 프로토콜 | train 8,000 만 탐색(프로토콜 B) 채택 | 전체 탐색(프로토콜 A)은 재현용으로만 보존 |
+| 범주형 인코딩(요구 3) | 분기 구현·동작 입증, 데이터에 범주형 컬럼 없음 | 생성기 수정 금지 → **명세 충돌로 기록** |
+| SMOTE 또는 class_weight(요구 4) | `class_weight='balanced'` + 임계 이동 | '또는' 조항 → 충족 |
+| XGBoost 또는 RF(요구 4) | RF + GridSearchCV 12조합 | '또는' 조항 → 충족 |
+| GridSearch 프로토콜 | train 8,000 만 탐색 채택 | 전체 탐색은 재현용으로만 보존 |
 
-- **imblearn·xgboost 미설치**(구현 당시 환경) 상태로 제출하며, 대체 사유를 위와 같이 명시합니다.
-- 딥러닝 프레임워크는 코드·requirements 어디에도 없습니다.
+### 9.2 환경 제약
 
----
+- 구현 당시 **imblearn · xgboost 미설치** → 불균형은 `class_weight`, 부스팅은 RandomForest 로 대체했습니다.
+- 이후 imblearn 0.14.2 로 SMOTE 를 별도 실측했고, `class_weight='balanced'` 와 효과가 사실상 동일했습니다. 제출물은 의존성이 없는 `class_weight` 를 유지합니다.
+- 딥러닝 프레임워크는 코드와 `requirements.txt` 어디에도 없습니다.
 
-## 11. 변경 이력
+### 9.3 해석상 한계
 
-| 날짜 | 내용 |
-|---|---|
-| 2026-12-11 | README 재구성(목차·실행/재현 절 분리·그림 삽입) · 발표 자료 추가 |
-| 2026-12-08 | 미션 정의서 6~8절 대조 표 추가 · 공정 비교를 `run_all` 에 통합 |
-| 2026-10-11 | 단일 트리 비교군 추가(앙상블 판정 범위 확정) |
-| 2026-10-10 | `*.csv` 전면 미추적 · 규칙 AUC 실측 반영 |
-| 2026-10-07 | 하한 라벨 전도 정정(전원 승인 ↔ 전원 거절) |
-| 2026-09-15 | 초기 제출물 |
-
-상세 기록은 [`docs/evaluation-improvements.md`](docs/evaluation-improvements.md) · [`docs/independent-reverification.md`](docs/independent-reverification.md) 에 있습니다.
-
----
-
-## 참고 링크
-
-<!-- codyssey-links:start -->
-## 🔗 Codyssey 연결
-
-| 항목 | 링크 |
-|---|---|
-| **과제** | **A5-1** — 대출을 해줘도 될지 AI가 대신 판단해주는 시스템 만들기 · 심화(Advanced) 「AI/SW 심화」 · 표데이터 ML·해석(XAI) · 80h |
-| 미션 원문 (정의서) | [`A5-1/a5-1-description.md`](https://github.com/giyeop-cody/codyssey-taskmap/blob/main/A5-1/a5-1-description.md) · [`A5-1-mission.jpg`](https://github.com/giyeop-cody/codyssey-taskmap/blob/main/A5-1/A5-1-mission.jpg) · [`meta.json`](https://github.com/giyeop-cody/codyssey-taskmap/blob/main/A5-1/meta.json) |
-| 이 과제 연결 카드 | [`A5-1/links.md`](https://github.com/giyeop-cody/codyssey-taskmap/blob/main/A5-1/links.md) |
-| 전체 연결 대장 | [`LINKS.md`](https://github.com/giyeop-cody/codyssey-taskmap/blob/main/LINKS.md) · 진행 현황 [`PROGRESS.md`](https://github.com/giyeop-cody/codyssey-taskmap/blob/main/PROGRESS.md) · [원문 API URL 41개](https://github.com/giyeop-cody/codyssey-taskmap/blob/main/codyssey-all-urls.md) |
-| 과정 허브 | [codyssey-A-studylog-hub](https://github.com/giyeop-cody/codyssey-A-studylog-hub) `missions/A5-1/` · `repos/A5-1/` 서브모듈 |
-| 통합 레포 | [codyssey](https://github.com/giyeop-cody/codyssey) → `A5-1/`(제출물) · `A5-1-studylog/`(학습기록) 서브모듈 |
-| A→M 연결 | [codyssey-AI-Applied](https://github.com/giyeop-cody/codyssey-AI-Applied) '다음 단계 (M 과정 연결)' |
-| 같은 과제의 다른 레포 | <sub>학습기록(스터디)</sub> [giyeop-cody/codyssey-A5-1-studylog](https://github.com/giyeop-cody/codyssey-A5-1-studylog) 🔒 |
-| 같은 과목 다른 과제 | [A5-2](https://github.com/giyeop-cody/codyssey-taskmap/blob/main/A5-2/links.md) |
-
-> 🔒 = 비공개 레포. 상태·pin 커밋은 연결 카드와 `PROGRESS.md` 에 있다. 이 표는 2026-12-08 기준이며 미션 원문 3종은 원본 데이터라 진행 상태를 쓰지 않는다.
-<!-- codyssey-links:end -->
-
-- 일정·게이트: [`docs/learning-map.md`](docs/learning-map.md) (hub 발췌 자동 생성)
+- AUC 0.9505 는 실데이터에서의 예측력이 아니라 **생성식의 역산**입니다. 실데이터에서 같은 값이 나오면 누수를 먼저 의심해야 합니다.
+- 합성 데이터이므로 실제 은행 비용 구조(L/C)는 가정입니다. 손익분기 2.17 은 시나리오 해석입니다.
+- 5-fold CV 로 확인했지만, 새로운 미관측 데이터에 대한 일반화 성능은 별도 검증하지 않았습니다.

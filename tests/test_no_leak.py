@@ -1,6 +1,6 @@
 """누수·검사(미션 요구 3) — 'fit 은 Train 에만'을 assert 로 검증한다.
 
-4종 원칙(스터디로그 07-implementation-guide):
+4종 원칙:
   1. 스케일러 통계는 train 에서 왔다 (전체 평균이면 실패해야 구분력이 있다)
   2. 임퓨터 통계도 train 에서
   3. 시드·분할 규약은 config 단일 출처 + 재실행 동일
@@ -99,7 +99,7 @@ def test_3_시드_분할_규약과_재현(df):
 
 
 def test_3b_분할_규약_보존(split):
-    """피처만 넣은 분할 == 전체 df 분할(같은 행 집합) — probe E1 파티션 보존 증명."""
+    """피처만 넣은 분할 == 전체 df 분할(같은 행 집합) — 동일 행 집합 보존 증명."""
     from sklearn.model_selection import train_test_split
 
     df, Xtr, Xte, ytr, yte = split

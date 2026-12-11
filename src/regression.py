@@ -20,7 +20,7 @@ def _coef_dict(pipe: Pipeline) -> dict:
 
 
 def sweep(df) -> dict:
-    """probe E3 과 같은 규약: 무계층 8:2(rs=42), 표준화 계수, test RMSE."""
+    """무계층 8:2(rs=42), 표준화 계수, test RMSE 규약."""
     Xtr, Xte, ytr, yte = reg_split(df)
 
     rows = []

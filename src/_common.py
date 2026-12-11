@@ -1,7 +1,7 @@
 """공통 유틸 — 데이터 적재·분할·지표·기록.
 
 모든 숫자는 여기를 거쳐 reports/*.json 으로 나간다(README 의 숫자는 그 파일에서만 복사).
-분할 규약은 스터디로그 probe(experiments/probe_a5_1.py, E1·E3)와 줄 단위로 같다:
+분할 규약(8:2 · stratified · seed 42):
   - 분류: train_test_split(test_size=0.2, random_state=42, stratify=is_overdue)
   - 회귀: train_test_split(test_size=0.2, random_state=42)  ← 회귀라 계층 없음
 """
@@ -78,7 +78,7 @@ def clf_split(df: pd.DataFrame):
 
 
 def reg_split(df: pd.DataFrame):
-    """회귀용 8:2 분할(무계층) — probe E3 과 동일 규약."""
+    """회귀용 8:2 분할(무계층) — 이전 실험과 동일 규약."""
     from config import FEATURES, SEED, TARGET_REG, TEST_SIZE
 
     X = df[FEATURES]

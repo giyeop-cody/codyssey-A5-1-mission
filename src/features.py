@@ -48,7 +48,7 @@ class IncomeBucket(BaseEstimator, TransformerMixin):
     새로 계산하는 순간 test 정보가 새어 들어온다. 이 경계가 train 통계임은
     tests/test_no_leak.py::test_IncomeBucket_경계는_train_통계 가 증명.
 
-    용도는 '시연'이다(스터디로그 결정 1): 모델 기본 입력에는 넣지 않는다.
+    용도는 '시연'이다: 모델 기본 입력에는 넣지 않는다.
     라벨 생성식의 지배 피처를 다시 파생해 넣는 것은 데이터를 임의 수정하는 것과
     같은 해석 위험을 만들기 때문.
     """

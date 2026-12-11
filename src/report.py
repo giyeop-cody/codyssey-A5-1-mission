@@ -247,7 +247,7 @@ def analysis_md(facts: dict, metrics: dict, reg: dict, ens: dict) -> str:
     A(f"- G1: 규칙 acc {m(metrics['규칙']['전체']['acc'])} < 전원 승인(다수클래스) "
       f"{m(metrics['전원승인_전체데이터']['acc'])} (같은 모집단=전체 10,000; 0예측=아무도 거절 안 함). "
       "규칙의 실패는 '규칙의 무가치'가 아니라 **비용함수 없는 임계값**의 대가다(아래 스윕). "
-      "※ 라벨 정정(2026-10-07): 스터디로그 표기 '전원거절 0.8799'는 이름이 전도된 것 — 0.8799는 전원 **승인**의 값이다.\n")
+      "※ 라벨 정정(2026-10-07): 초기 표기 '전원거절 0.8799'는 이름이 전도된 것 — 0.8799는 전원 **승인**의 값이다.\n")
 
     A("\n### 규칙 임계값 스윕(다이얼 실험, 전체 10,000)\n")
     A("| 임계 | 거절율 | Acc | Prec | Rec | F1 |\n|---|---|---|---|---|---|\n")
@@ -256,7 +256,7 @@ def analysis_md(facts: dict, metrics: dict, reg: dict, ens: dict) -> str:
     A(f"\n- **규칙 점수의 AUC = {m(metrics['규칙']['전체']['auc'])}(전체) / "
       f"{m(metrics['규칙']['test']['auc'])}(test)** — 판정(임계 4)이 아니라 점수(0~11) 자체를 스코어로 잰 "
       f"분리력. 판정 acc {m(metrics['규칙']['전체']['acc'])} 로 하한보다 나쁜 규칙도 순위 점수로는 0.84 다"
-      "(점수별 연체율이 완벽히 단조 — 규칙의 실패는 방향이 아니라 임계값이었다는 스윕 결론의 재확인, E8-4).\n")
+      "(점수별 연체율이 완벽히 단조 — 규칙의 실패는 방향이 아니라 임계값이었다는 스윕 결론의 재확인).\n")
 
     A("\n## 2. 불균형 처리와 비용 (G3)\n")
     c = metrics["비용"]
@@ -299,7 +299,7 @@ def analysis_md(facts: dict, metrics: dict, reg: dict, ens: dict) -> str:
     A("\n## 4. 회귀 — Ridge/Lasso α 스윕 (G4)\n")
     A(f"- 분할: 8:2 무계층(random_state 42, test {reg['분할']['test']:,}건) — 회귀 타깃(credit_score)은 "
       "연속형이라 sklearn 의 stratify 대상이 아니고, 명세의 'stratified 권장'은 불균형 분류(is_overdue 12%)를 "
-      "겨냥한다(분류 파이프라인은 stratify 적용 — 위 §1·§2). probe E3 규약 보존.\n")
+      "겨냥한다(분류 파이프라인은 stratify 적용 — 위 §1·§2).\n")
     A("| α | Ridge RMSE | Lasso RMSE | Lasso 계수(소득/연체/부채) |\n|---|---|---|---|\n")
     for r in reg["스윕"]:
         lc = r["Lasso_계수"]

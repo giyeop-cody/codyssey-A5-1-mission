@@ -266,8 +266,8 @@ def main() -> int:
         and "제출 상태" in readme and "요구 1~8" in readme, spec=False,
     )
     check(
-        "learning-map.md 가 허브 생성기 발췌본이다",
-        "자동 생성" in read(ROOT / "docs" / "learning-map.md"), spec=False,
+        "learning-map.md 에 단계·게이트 계획이 있다",
+        "게이트" in read(ROOT / "docs" / "learning-map.md"), spec=False,
     )
     cc = subprocess.run(
         [sys.executable, str(ROOT / "scripts" / "cross_check_readme.py")],
