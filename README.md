@@ -20,8 +20,8 @@
 <!-- codyssey-links:end -->
 
 - 학습·계획·결정 기록: [codyssey-A5-1-studylog](https://github.com/giyeop-cody/codyssey-A5-1-studylog) 🔒 (probe·계획·결정 로그가 이 레포의 선행 문서다)
-- 이 레포의 일정·게이트: [`docs/learning-map.md`](docs/learning-map.md) (hub에서 발췌·자동 생성 — 손으로 갱신하지 않는다)
-- **이 README 의 모든 숫자는 `reports/*.json` 에 있고, 그 파일은 `scripts/run_all.py` 가 만든다(손으로 채운 숫자는 없다 — `scripts/cross_check_readme.py` 가 전수 대조한다).**
+- 이 레포의 일정·게이트: [`docs/learning-map.md`](docs/learning-map.md) (hub에서 발췌·자동 생성)
+- **이 README 의 모든 숫자는 `reports/*.json` 에 있고, 그 파일은 `scripts/run_all.py` 가 만든다(`scripts/cross_check_readme.py` 가 reports 와 전수 대조한다).**
 - 완전한 표: [`reports/analysis.md`](reports/analysis.md)
 
 ## 실행
@@ -32,7 +32,7 @@
 pip install -r requirements.txt
 python data_gen.py                    # 미션 원본 생성기 → ./finance_data.csv (직접 실행 시)
 python scripts/run_all.py             # data/ 자동 생성 + reports/*.json(공정 비교 포함) · figures/*.png · analysis.md (실측 ~80s)
-python scripts/record_gates.py        # reports/gates.json — 게이트 판정은 여기서 계산된다(사람이 선언하지 않음)
+python scripts/record_gates.py        # reports/gates.json — 게이트 판정은 reports 값으로 계산된다
 python scripts/check_mission.py       # 미션 원문 조항 + 자체 규율 자가채점 (미달 시 exit 1)
 python scripts/cross_check_readme.py  # README 숫자를 reports/*.json 과 전수 대조
 python -m pytest -q                   # 게이트 4 + 레포 꼴 4 + 누수·규율 10 = 18 passed
@@ -173,7 +173,7 @@ class_weight None → balanced: **acc 0.9205→0.8785, FN 102→30, FP 57→213*
 - **재검증 정정(2026-10-07)**: 하한 라벨 전도(전원 승인↔전원 거절) 발견·수정 — 숫자·게이트 판정은 불변(독립 재계산으로 전 수치 확인). `data_gen.py` 는 미션 설명서 코드블록과 **바이트 완전일치**(재생성 csv sha256 동일)도 이때 실증.
 - 게이트 **4/4 PASS**(`reports/gates.json`: G1 하한 동시 표기 · G2 누수 규율+Pipeline CV · G3 비용 동시 표기 · G4 Lasso 실패 노출) — 판정은 `scripts/record_gates.py` 가 reports 에서 계산
 - 자가채점 `scripts/check_mission.py` 원문·자체 전부 PASS · `cross_check_readme.py` 전수 대조 PASS · `pytest` **18 passed**(MISSION_STRICT 모드 포함 동일, skip 0)
-- 학습맵 태스크 A5-1-T1~T11 ☑(태스크 보드는 허브 `docs/03-task-board.md`, 이 레포 `docs/learning-map.md` 는 발췌본 — 2026-10-07 허브 보드 갱신 후 `gen_mission_repos.py --print-map` 으로 재생성, 손으로 갱신하지 않는다)
+- 학습맵 태스크 A5-1-T1~T11 ☑(태스크 보드는 허브 `docs/03-task-board.md`, 이 레포 `docs/learning-map.md` 는 발췌본 — 2026-10-07 허브 보드 갱신 후 `gen_mission_repos.py --print-map` 으로 재생성)
 - 구현: `data_gen.py`(미션 원본) + `config.py` + `src/` 7모듈 + `tests/` 2종 + `scripts/` 4종 · 산출물 `reports/` 8종 · `figures/` 5장
 - 제출 요건: 게이트 4/4 · 원문·자체 자가채점 PASS · pytest 18 passed
 

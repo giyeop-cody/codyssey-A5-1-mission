@@ -1,6 +1,6 @@
 """README 의 숫자를 reports/*.json 에서 재구성해 전수 대조한다.
 
-목적: README 에 손으로 쓴 숫자가 하나라도 이 레포의 실행 결과와 어긋나면 붉어진다.
+목적: README 의 숫자가 하나라도 이 레포의 실행 결과와 어긋나면 붉어진다.
 (스터디로그 원칙: '리포트에 적는 모든 숫자는 이 레포가 실행해서 만든 파일에서만 복사한다')
 """
 from __future__ import annotations
@@ -105,7 +105,7 @@ def main() -> int:
             print("README 대조 FAIL — reports 와 어긋나는(또는 빠진) 숫자:")
             for k, v in missing.items():
                 print(f"  {k}: '{v}' 가 README 에 없다")
-            print("손으로 숫자를 맞추지 말고, README 표를 reports 기준으로 다시 쓰라.")
+            print("README 표를 reports 기준으로 다시 쓰라.")
         return 1
     if not quiet:
         print(f"README 대조 PASS — 전부({len(expected_strings())}개) reports/*.json 에서 재구성됨")

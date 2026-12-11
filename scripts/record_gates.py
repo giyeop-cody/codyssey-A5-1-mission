@@ -1,4 +1,4 @@
-"""reports/*.json → reports/gates.json — 게이트 '통과'는 사람이 선언하지 않고 여기서 계산한다.
+"""reports/*.json → reports/gates.json — 게이트 '통과'는 reports 값으로 여기서 계산한다.
 
 게이트 정의는 docs/learning-map.md(허브 발췌)와 1:1:
   G1 하한     — 규칙 vs 전원거절(전체 10,000) 을 함께 표기하고 규칙이 하한보다 낮음을 숨기지 않는다.

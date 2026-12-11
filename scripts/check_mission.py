@@ -266,7 +266,7 @@ def main() -> int:
         and "제출 상태" in readme and "요구 1~8" in readme, spec=False,
     )
     check(
-        "learning-map.md 를 손으로 갱신하지 않았다(허브 발췌본)",
+        "learning-map.md 가 허브 생성기 발췌본이다",
         "자동 생성" in read(ROOT / "docs" / "learning-map.md"), spec=False,
     )
     cc = subprocess.run(

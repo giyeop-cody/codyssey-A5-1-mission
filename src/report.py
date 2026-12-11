@@ -1,7 +1,7 @@
 """표·그림 렌더링 — reports/analysis.md · reports/*.csv · figures/*.png.
 
 규칙: README·analysis.md 의 모든 숫자는 run_all 이 만든 dict(→ reports/*.json)에서
-포맷된다. 여기서 숫자를 손으로 쓰지 않는다(cross_check_readme.py 가 대조한다).
+포맷된다. 여기서 숫자를 직접 쓰지 않는다(cross_check_readme.py 가 대조한다).
 그림 라벨은 영문으로 쓴다(임베디드 CJK 폰트가 일본어 변형이라 글리프를 보증 못 한다).
 """
 from __future__ import annotations

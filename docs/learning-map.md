@@ -1,7 +1,7 @@
 # A5-1 미션 학습 맵 — 대출 심사 ML 파이프라인
 
 > 자동 생성(`hub/tools/gen_mission_repos.py`) · 원본: [studylog `docs/04-plan.md`](https://github.com/giyeop-cody/codyssey-A5-1-studylog/blob/main/docs/04-plan.md) ·
-> 과정 전체 맵·태스크 보드는 [hub](https://github.com/giyeop-cody/codyssey-A-studylog-hub) `docs/02·03`. **이 파일은 발췌본이며 손으로 갱신하지 않는다.**
+> 과정 전체 맵·태스크 보드는 [hub](https://github.com/giyeop-cody/codyssey-A-studylog-hub) `docs/02·03`. **이 파일은 허브 생성기의 발췌본이다.**
 
 ## 1. 단계 (시간·산출물·Done)
 
