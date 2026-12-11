@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A5-1 대출 심사 ML 파이프라인 — 발표 자료</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --line:#30363d;
+    --fg:#e6edf3; --muted:#8b949e; --accent:#58a6ff;
+    --good:#3fb950; --warn:#d29922; --bad:#f85149;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg); color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    line-height:1.6; overflow:hidden;
+  }
+  .deck{height:100%;position:relative}
+  .slide{
+    position:absolute;inset:0;display:none;
+    padding:clamp(24px,4.2vh,56px) clamp(24px,5vw,88px);
+    overflow-y:auto;
+  }
+  .slide.active{display:flex;flex-direction:column}
+  h1{font-size:clamp(26px,3.6vw,52px);line-height:1.2;margin:0 0 .3em;font-weight:700}
+  h2{font-size:clamp(20px,2.5vw,36px);margin:0 0 .7em;font-weight:700;color:var(--accent)}
+  h3{font-size:clamp(15px,1.4vw,20px);margin:0 0 .5em;color:var(--fg)}
+  p,li{font-size:clamp(14px,1.25vw,19px);color:var(--fg)}
+  .sub{color:var(--muted);font-size:clamp(14px,1.3vw,20px)}
+  ul{padding-left:1.15em;margin:.4em 0}
+  li{margin:.3em 0}
+  code{background:#21262d;padding:.12em .4em;border-radius:4px;font-size:.92em;color:#79c0ff}
+  .grid{display:grid;gap:clamp(10px,1.4vw,20px)}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:clamp(12px,1.5vw,20px)}
+  .card .k{font-size:clamp(11px,1vw,13px);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .card .v{font-size:clamp(20px,2.6vw,38px);font-weight:700;line-height:1.15;margin:.15em 0}
+  .good{color:var(--good)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+  table{border-collapse:collapse;width:100%;font-size:clamp(11px,1.02vw,15px)}
+  th,td{border-bottom:1px solid var(--line);padding:.42em .6em;text-align:right;white-space:nowrap}
+  th{color:var(--muted);font-weight:600;border-bottom:2px solid var(--line)}
+  th:first-child,td:first-child{text-align:left;white-space:normal}
+  tbody tr:hover{background:#1c2128}
+  .hl{background:rgba(88,166,255,.12)}
+  img{max-width:100%;border-radius:8px;background:#fff}
+  .fig-wrap{display:flex;gap:16px;align-items:center;justify-content:center;flex:1;min-height:0}
+  .fig-wrap img{max-height:62vh;width:auto}
+  .bar{height:9px;background:#21262d;border-radius:6px;overflow:hidden;margin-top:6px}
+  .bar>i{display:block;height:100%;background:var(--accent)}
+  pre{background:#0b0f14;border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;margin:.4em 0}
+  pre code{background:none;padding:0;color:#c9d1d9;font-size:clamp(10px,.92vw,14px);line-height:1.55}
+  .flow{display:flex;flex-direction:column;gap:6px;align-items:center;font-size:clamp(11px,1.02vw,15px)}
+  .flow .box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.5em 1em;width:100%;text-align:center}
+  .flow .arrow{color:var(--muted);font-size:.95em}
+  .row3{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
+  footer{
+    position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;
+    padding:8px 16px;font-size:12px;color:var(--muted);background:rgba(13,17,23,.92);
+    border-top:1px solid var(--line);backdrop-filter:blur(6px);z-index:10;
+  }
+  .prog{position:fixed;top:0;left:0;height:3px;background:var(--accent);transition:width .2s;z-index:11}
+  .hint{opacity:.75}
+  .tag{display:inline-block;font-size:11px;padding:.15em .55em;border-radius:99px;border:1px solid var(--line);color:var(--muted);margin-left:.4em;vertical-align:middle}
+  .tag.ok{border-color:var(--good);color:var(--good)}
+  @media (max-width:820px){
+    .g2,.g3,.row3{grid-template-columns:1fr}
+    .fig-wrap{flex-direction:column}
+    .fig-wrap img{max-height:34vh}
+  }
+  @media print{
+    body{overflow:visible;background:#fff;color:#111}
+    .slide{display:flex!important;position:relative;page-break-after:always;height:100vh;color:#111}
+    footer,.prog{display:none}
+    h2{color:#0b57d0} .card{background:#f6f8fa;border-color:#d0d7de}
+    code{background:#eaeef2;color:#0a3069} table th,table td{border-color:#d0d7de}
+  }
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide active">
+  <div style="margin:auto 0">
+    <p class="sub" style="letter-spacing:.14em;text-transform:uppercase;margin-bottom:.6em">Codyssey A5-1 · AI/SW 심화</p>
+    <h1>대출 심사 ML 파이프라인</h1>
+    <p class="sub" style="font-size:clamp(16px,1.7vw,24px);margin-top:.2em">
+      규칙 베이스라인 → 회귀 → 분류 → 앙상블,<br>그리고 <strong style="color:var(--fg)">재현 가능한 검증 계층</strong>
+    </p>
+    <div class="grid g3" style="margin-top:2.2em">
+      <div class="card"><div class="k">데이터</div><div class="v">10,000</div><div class="sub">행 × 8열 · 연체 12.01%</div></div>
+      <div class="card"><div class="k">게이트</div><div class="v good">4 / 4</div><div class="sub">G1 하한 · G2 누수 · G3 비용 · G4 규제</div></div>
+      <div class="card"><div class="k">테스트</div><div class="v good">18</div><div class="sub">passed · skip 0</div></div>
+    </div>
+    <p class="sub" style="margin-top:2em">← → 또는 Space 로 이동 · <span class="hint">F 전체화면 · P 인쇄(PDF)</span></p>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <h2>미션 소개</h2>
+  <p>은행의 대출 심사 판단을 모델로 대신하는 시나리오. 핵심은 <strong>모델 성능</strong>이 아니라 <strong>판단의 근거를 숫자로 남기는 것</strong>입니다.</p>
+  <div class="grid g2" style="margin-top:1em">
+    <div class="card">
+      <h3>요구 사항</h3>
+      <ul>
+        <li>규칙 기반 베이스라인(if-else 5개 이상) + 비교표</li>
+        <li>Pipeline / ColumnTransformer 로 전처리 모듈화</li>
+        <li>불균형 처리 후 혼동행렬 · ROC 곡선</li>
+        <li>Ridge / Lasso α 스윕 · 계수 변화 그래프</li>
+        <li>RandomForest + GridSearchCV</li>
+        <li>신용점수 예측값 · 연체확률 출력</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>최종 결과물</h3>
+      <ul>
+        <li><strong>비교표</strong> — Accuracy · F1 · AUC · Recall</li>
+        <li><strong>회귀 출력</strong> — 0~1000 범위 신용점수</li>
+        <li><strong>분류 출력</strong> — 0~1 연체확률</li>
+        <li><strong>시각화</strong> — 혼동행렬 · ROC · α 경로 · 중요도 · 학습곡선</li>
+      </ul>
+      <p class="sub" style="margin-top:.8em">이 발표는 요구 항목을 <em>어디서</em> 확인할 수 있는지까지 함께 제시합니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <h2>데이터 — 무엇을 예측하는가</h2>
+  <div class="grid g2">
+    <div>
+      <div class="grid g2" style="gap:10px">
+        <div class="card"><div class="k">행 / 열</div><div class="v">10,000 / 8</div></div>
+        <div class="card"><div class="k">연체율</div><div class="v warn">12.01%</div><div class="sub">양성 1,201건</div></div>
+      </div>
+      <h3 style="margin-top:1.2em">사용 피처 6개</h3>
+      <ul>
+        <li><code>age</code> · <code>annual_income</code> · <code>spending_score</code></li>
+        <li><code>debt_ratio</code> · <code>credit_card_count</code> · <code>overdue_count_6m</code></li>
+      </ul>
+      <h3 style="margin-top:1em">타깃 2개</h3>
+      <ul>
+        <li>회귀 — <code>credit_score</code></li>
+        <li>분류 — <code>is_overdue</code></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>생성식의 실제 구조</h3>
+      <p class="sub">이 데이터는 신호 3개와 노이즈 3개로 만들어집니다. 이후 해석의 기준선입니다.</p>
+      <table style="margin-top:.6em">
+        <thead><tr><th>피처</th><th>성격</th><th>신용점수 상관</th></tr></thead>
+        <tbody>
+          <tr><td>annual_income</td><td class="good">신호</td><td>0.728</td></tr>
+          <tr><td>overdue_count_6m</td><td class="good">신호</td><td>−0.447</td></tr>
+          <tr><td>debt_ratio</td><td class="good">신호</td><td>−0.370</td></tr>
+          <tr><td>age / spending_score / credit_card_count</td><td class="muted">노이즈</td><td>≈ 0</td></tr>
+        </tbody>
+      </table>
+      <p class="sub" style="margin-top:.8em">분할: 8:2 stratified · <code>random_state=42</code> · test 2,000행</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <h2>파이프라인 구조</h2>
+  <p class="sub">모든 단계가 코드 모듈로 분리되어 있고, 한 명령으로 처음부터 끝까지 재생성됩니다.</p>
+  <div class="grid g2" style="margin-top:.8em;align-items:start">
+    <div class="flow">
+      <div class="box">data_gen.py <span class="tag">미션 원본 · 수정 0</span></div>
+      <div class="arrow">↓</div>
+      <div class="box">E0 데이터 실측 · P2 규칙 베이스라인</div>
+      <div class="arrow">↓</div>
+      <div class="box">P3 전처리 <code>ColumnTransformer</code> + <code>Pipeline</code></div>
+      <div class="arrow">↓</div>
+      <div class="row3">
+        <div class="box">P4 회귀<br><span class="sub">Ridge/Lasso</span></div>
+        <div class="box">P5 분류<br><span class="sub">LR + 임계</span></div>
+        <div class="box">P6 앙상블<br><span class="sub">RF + 트리</span></div>
+        <div class="box">공정비교<br><span class="sub">규칙 vs ML</span></div>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="box">P7·P8 재현 계층 — run_all · record_gates · check_mission</div>
+    </div>
+    <div>
+      <div class="card">
+        <h3>모듈 분리</h3>
+        <ul>
+          <li><code>src/</code> 9 모듈 — 규칙·전처리·회귀·분류·앙상블·리포트</li>
+          <li><code>scripts/</code> 5 스크립트 — 실행·판정·대조</li>
+          <li><code>tests/</code> 3 파일 — 18 테스트</li>
+          <li>노트북 미사용 → <code>.py</code> 만으로 재현</li>
+        </ul>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <h3>설계 원칙</h3>
+        <ul>
+          <li>시드는 <code>config.py</code> 한 곳에만</li>
+          <li>숫자는 <code>reports/*.json</code> 에서만 인용</li>
+          <li>README 숫자는 스크립트가 전수 대조</li>
+          <li>게이트 판정도 사람이 아니라 계산으로</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <h2>가정 — 검증 가능한 형태로 고정</h2>
+  <table style="margin-top:.6em">
+    <thead><tr><th>가정</th><th>검증 방법</th><th>결과</th></tr></thead>
+    <tbody>
+      <tr><td>전처리는 train 에만 fit 해야 한다</td><td>assert 4종 + 의도 누수 구분력</td><td class="good">PASS</td></tr>
+      <tr><td>데이터 생성기는 수정하지 않았다</td><td>sha256 를 최초 커밋 값과 비교</td><td class="good">일치</td></tr>
+      <tr><td>같은 시드면 같은 결과가 나온다</td><td>run_all 재실행 후 수치 필드 비교</td><td class="good">드리프트 0</td></tr>
+      <tr><td>README 의 숫자는 지어내지 않았다</td><td>reports 로 46개 전수 재구성</td><td class="good">46/46</td></tr>
+      <tr><td>하한보다 나쁜 모델도 정직히 적는다</td><td>G1 게이트가 동시 표기를 강제</td><td class="good">PASS</td></tr>
+      <tr><td>규칙 비교는 조건이 공정해야 한다</td><td>같은 6피처·같은 test 로 재비교</td><td class="good">재측정</td></tr>
+    </tbody>
+  </table>
+  <div class="card" style="margin-top:14px">
+    <p class="sub" style="margin:0"><strong>가정을 문장으로 두지 않고 검사로 바꾼 이유</strong> — 문장은 잊히지만 테스트는 실패합니다. 6개 가정 중 3개는 실제로 이 과정에서 <em>가정이 틀렸음</em>이 드러나 수정됐습니다(하한 라벨 전도, 규칙의 유효 피처 수, 앙상블 우위 범위).</p>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <h2>베이스라인 — 규칙은 하한보다 나쁘다</h2>
+  <div class="grid g3" style="margin:.4em 0 1em">
+    <div class="card"><div class="k">규칙 (임계 4)</div><div class="v bad">0.5516</div><div class="sub">acc · 전체 10,000</div></div>
+    <div class="card"><div class="k">전원 승인 (하한)</div><div class="v good">0.8799</div><div class="sub">아무도 거절하지 않음</div></div>
+    <div class="card"><div class="k">전원 거절 (하한)</div><div class="v">0.1200</div><div class="sub">1예측 · test 기준</div></div>
+  </div>
+  <div class="grid g2">
+    <div>
+      <h3>임계값 스윕 — 문제는 방향이 아니라 임계</h3>
+      <table>
+        <thead><tr><th>임계</th><th>거절율</th><th>Acc</th><th>Recall</th></tr></thead>
+        <tbody>
+          <tr class="hl"><td>4</td><td>55.8%</td><td>0.5516</td><td>0.9559</td></tr>
+          <tr><td>5</td><td>48.4%</td><td>0.6220</td><td>0.9417</td></tr>
+          <tr><td>6</td><td>16.9%</td><td>0.8375</td><td>0.5287</td></tr>
+          <tr><td>7</td><td>8.6%</td><td class="good">0.8955</td><td>0.4230</td></tr>
+        </tbody>
+      </table>
+      <p class="sub" style="margin-top:.7em">거절율이 acc 를 결정합니다. 하한(0.8799)을 넘으려면 거의 아무도 거절하지 않아야 합니다.</p>
+    </div>
+    <div class="card">
+      <h3>규칙의 AUC 는 왜 0.8359 인가</h3>
+      <p class="sub">AUC 는 <strong>판정이 아니라 점수(0~11)의 분리력</strong>입니다.</p>
+      <ul style="margin-top:.5em">
+        <li>점수별 연체율은 완벽하게 단조 증가</li>
+        <li>순위는 맞고 임계값만 틀림</li>
+        <li>본 규칙은 <code>credit_score</code> 를 읽는 <strong>비대칭 비교</strong></li>
+      </ul>
+      <p class="sub" style="margin-top:.6em">그래서 6.3 에서 <strong>같은 6피처끼리</strong> 다시 비교합니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <h2>분류 — 불균형 처리의 실제 비용</h2>
+  <div class="grid g2" style="align-items:start">
+    <div>
+      <table>
+        <thead><tr><th>모델</th><th>Acc</th><th>Rec</th><th>F1</th><th>AUC</th></tr></thead>
+        <tbody>
+          <tr><td>LR None</td><td>0.9205</td><td>0.5750</td><td>0.6345</td><td>0.9505</td></tr>
+          <tr class="hl"><td>LR balanced</td><td>0.8785</td><td>0.8750</td><td>0.6335</td><td>0.9505</td></tr>
+          <tr><td>LR bal + 임계 0.30</td><td>0.8175</td><td>0.9458</td><td>0.5543</td><td>–</td></tr>
+        </tbody>
+      </table>
+      <p class="sub" style="margin-top:.7em">AUC 가 0.9505 로 변하지 않는 이유 — 가중치는 순위를 바꾸지 않고 결정경계만 옮깁니다.</p>
+      <div class="card" style="margin-top:12px">
+        <h3>손익분기 역산</h3>
+        <p style="margin:.2em 0">L / C = 156 / 72 ≈ <strong>2.17</strong></p>
+        <p class="sub" style="margin:0">연체 1건 손실이 기회손실의 2.17배를 넘으면 balanced 채택</p>
+      </div>
+    </div>
+    <div>
+      <h3>무엇을 사고 무엇을 주는가</h3>
+      <div class="grid g2" style="gap:10px">
+        <div class="card"><div class="k">FN 감소</div><div class="v good">102 → 30</div><div class="sub">놓친 연체자 72명 회수</div></div>
+        <div class="card"><div class="k">FP 증가</div><div class="v bad">57 → 213</div><div class="sub">건전 고객 거절 156건</div></div>
+      </div>
+      <table style="margin-top:14px">
+        <thead><tr><th>L/C</th><th>None</th><th>balanced</th><th>유리</th></tr></thead>
+        <tbody>
+          <tr><td>1.0</td><td>159</td><td>243</td><td>None</td></tr>
+          <tr><td>2.0</td><td>261</td><td>273</td><td>None</td></tr>
+          <tr class="hl"><td>2.17</td><td>278</td><td>278</td><td>동일</td></tr>
+          <tr><td>3.0</td><td>363</td><td>303</td><td class="good">balanced</td></tr>
+          <tr><td>10.0</td><td>1077</td><td>513</td><td class="good">balanced</td></tr>
+        </tbody>
+      </table>
+      <p class="sub" style="margin-top:.6em">정확도 4.2%p 를 내주고 재현율 30%p 를 얻는 교환입니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <h2>시각 지표 ①ROC · 혼동행렬</h2>
+  <div class="fig-wrap">
+    <img src="figures/03_roc.png" alt="ROC 곡선">
+    <img src="figures/02_confusion.png" alt="혼동행렬">
+  </div>
+  <p class="sub" style="text-align:center;margin:.6em 0 0">AUC 0.9505 · 혼동행렬 TN 1703 / FP 57 / FN 102 / TP 138 (LR None, test 2,000)</p>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <h2>회귀 — α 스윕과 규제의 한계</h2>
+  <div class="grid g2" style="align-items:start">
+    <div>
+      <table>
+        <thead><tr><th>α</th><th>Ridge RMSE</th><th>Lasso RMSE</th></tr></thead>
+        <tbody>
+          <tr><td>0.01</td><td>29.37</td><td>29.37</td></tr>
+          <tr><td>0.1</td><td>29.37</td><td>29.36</td></tr>
+          <tr><td>1</td><td>29.37</td><td>29.38</td></tr>
+          <tr><td>10</td><td>29.37</td><td>33.69</td></tr>
+          <tr class="hl"><td>100</td><td>29.37</td><td class="bad">78.68</td></tr>
+        </tbody>
+      </table>
+      <div class="grid g3" style="margin-top:12px;gap:8px">
+        <div class="card"><div class="k">RMSE</div><div class="v">29.37</div></div>
+        <div class="card"><div class="k">MAE</div><div class="v">23.27</div></div>
+        <div class="card"><div class="k">R²</div><div class="v">0.8607</div></div>
+      </div>
+      <p class="sub" style="margin-top:.7em">Ridge α=1 기준 · 세 지표 모두 산출(요구는 2개 이상)</p>
+    </div>
+    <div>
+      <h3>두 가지 관찰</h3>
+      <ul>
+        <li><strong>Lasso α=100 에서 계수 전부 0</strong> — 규제가 모델을 평균 예측기로 만드는 지점. 이 실패를 지우지 않고 그래프에 남겼습니다.</li>
+        <li><strong>RMSE 29.37 ≈ 근사 하한</strong> — 생성 노이즈 σ=30 이므로 더 잘할 여지가 거의 없습니다.</li>
+      </ul>
+      <p class="sub" style="margin-top:.6em">예측값 범위 107.7 ~ 640.9 → 0~1000 요구를 만족하며 클리핑이 불필요합니다.</p>
+      <div class="card" style="margin-top:12px">
+        <h3>왜 Ridge 는 5개 α 에서 RMSE 가 같은가</h3>
+        <p class="sub" style="margin:0">피처가 6개뿐인 문제라 규제가 개선할 분산이 크지 않습니다. 규제는 <em>이 데이터에서</em> 이득이 없습니다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <h2>시각 지표 ②α 계수 경로</h2>
+  <div class="fig-wrap"><img src="figures/01_alpha_path.png" alt="Ridge Lasso alpha path"></div>
+  <p class="sub" style="text-align:center;margin:.6em 0 0">Lasso 가 α=1 에서 노이즈 피처 3개의 계수를 0 으로 만듭니다 · α=100 에서는 모든 계수가 소멸합니다</p>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <h2>앙상블 — "더 좋다"는 비교군에 달려 있다</h2>
+  <div class="grid g2" style="align-items:start">
+    <div>
+      <p class="sub">RF + GridSearchCV 12조합 · 탐색은 train 8,000 만(5-fold) · 채택 파라미터 <code>max_depth 6, min_samples_leaf 5, n_estimators 200</code></p>
+      <div class="grid g3" style="margin-top:10px;gap:8px">
+        <div class="card"><div class="k">CV best AUC</div><div class="v">0.9478</div></div>
+        <div class="card"><div class="k">test AUC</div><div class="v">0.9418</div></div>
+        <div class="card"><div class="k">CV−test</div><div class="v">0.0060</div></div>
+      </div>
+      <table style="margin-top:14px">
+        <thead><tr><th>비교</th><th>AUC</th><th>Acc</th><th>F1</th><th>판정</th></tr></thead>
+        <tbody>
+          <tr><td>RF vs LR</td><td class="bad">0.9418 &lt; 0.9505</td><td>0.9100 &lt; 0.9205</td><td>0.5161 &lt; 0.6345</td><td class="bad">RF 열세</td></tr>
+          <tr><td>RF vs 단일 트리</td><td class="good">0.9418 &gt; 0.9201</td><td>0.9100 &lt; 0.9115</td><td>0.5161 &lt; 0.6075</td><td class="warn">AUC 만</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>해석</h3>
+      <ul>
+        <li>앙상블의 우위는 <strong>AUC 순위 기준, 트리 대비에서만</strong> 성립합니다.</li>
+        <li>임계 0.5 에서 RF 재현율이 0.4000 으로 낮습니다.</li>
+        <li>단일 트리는 Acc 0.9115 · F1 0.6075 로 RF 를 앞섭니다.</li>
+      </ul>
+      <h3 style="margin-top:1em">프로토콜 A vs B</h3>
+      <p class="sub">전체 10,000 탐색(A)은 test 를 보는 선택 누수이므로 train 만 탐색(B)을 채택했습니다. 두 프로토콜이 같은 파라미터를 골라 결과가 같았고, 이 사실도 기록했습니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <h2>시각 지표 ③특징 중요도 · 학습곡선</h2>
+  <div class="fig-wrap">
+    <img src="figures/04_importance.png" alt="특징 중요도">
+    <img src="figures/05_learning_curve.png" alt="학습 곡선">
+  </div>
+  <p class="sub" style="text-align:center;margin:.6em 0 0">importance 1위 annual_income 0.5114 · 상위 3개가 생성식 3개 항과 대응 · LR 갭 0.0005 vs RF 갭 0.0185</p>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <h2>공정 비교 — 같은 입력으로 다시 재기</h2>
+  <p class="sub">앞의 규칙은 <code>credit_score</code>(라벨의 파생 원천)를 읽습니다. 그래서 ML 과 <strong>같은 6피처만</strong> 쓰는 규칙으로 다시 비교했습니다. RF 임계값은 test 가 아니라 train 의 5-fold OOF F1 로만 골랐습니다(<strong>0.25</strong>).</p>
+  <table style="margin-top:.8em">
+    <thead><tr><th>모델</th><th>Acc</th><th>Prec</th><th>Rec</th><th>F1</th><th>AUC</th></tr></thead>
+    <tbody>
+      <tr><td>규칙 베이스라인(같은 6피처·임계4)</td><td>0.8525</td><td>0.4014</td><td>0.4667</td><td>0.4316</td><td>0.8108</td></tr>
+      <tr><td>Logistic Regression</td><td class="good">0.9205</td><td class="good">0.7077</td><td>0.5750</td><td>0.6345</td><td class="good">0.9505</td></tr>
+      <tr><td>Random Forest(임계 0.5)</td><td>0.9100</td><td>0.7273</td><td>0.4000</td><td>0.5161</td><td>0.9418</td></tr>
+      <tr class="hl"><td>Random Forest(OOF 임계 0.25)</td><td>0.9095</td><td>0.5913</td><td class="good">0.7958</td><td class="good">0.6785</td><td>0.9418</td></tr>
+    </tbody>
+  </table>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><div class="k">F1 향상 (RF)</div><div class="v good">약 57%</div><div class="sub">0.4316 → 0.6785</div></div>
+    <div class="card"><div class="k">F1 향상 (LR)</div><div class="v good">약 47%</div><div class="sub">임계 이동 없이</div></div>
+    <div class="card"><div class="k">AUC 향상</div><div class="v good">약 16~17%</div><div class="sub">0.8108 → 0.9418 / 0.9505</div></div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <h2>누수 방지 — 주장 대신 검사</h2>
+  <div class="grid g2" style="align-items:start">
+    <div>
+      <pre><code>Pipeline(
+  ColumnTransformer(
+    수치형: SimpleImputer(median) → StandardScaler
+  ),
+  LogisticRegression()
+)
+# fit 은 train 에서만 — Pipeline 내부에서</code></pre>
+      <div class="grid g3" style="gap:8px">
+        <div class="card"><div class="k">assert</div><div class="v">4종</div></div>
+        <div class="card"><div class="k">Pipeline CV</div><div class="v">0.9534</div><div class="sub">± 0.0023</div></div>
+        <div class="card"><div class="k">무작위 AUC</div><div class="v">0.4810</div><div class="sub">기대 ≈0.5</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>무엇을 검사하는가</h3>
+      <table>
+        <tbody>
+          <tr><td>assert 1</td><td>스케일러 통계가 train 과 일치</td><td class="good">PASS</td></tr>
+          <tr><td>assert 2</td><td>임퓨터 통계가 train 과 일치</td><td class="good">PASS</td></tr>
+          <tr><td>assert 3</td><td>시드 · 분할 재현</td><td class="good">PASS</td></tr>
+          <tr><td>assert 4</td><td>csv 미추적</td><td class="good">PASS</td></tr>
+          <tr><td>구분력</td><td>의도적으로 전체 fit → 검사 실패</td><td class="good">탐지</td></tr>
+        </tbody>
+      </table>
+      <p class="sub" style="margin-top:.8em">누수 실험 결과: 전체 fit AUC 0.9505 vs 정상 0.9505 — 차이 0.1bp. iid 분할에서는 차이가 거의 없다는 것도 결과로 남겼습니다. 시계열 분할에서는 커집니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <h2>학습과 결과 — 검증이 잡아낸 정정</h2>
+  <p class="sub">이 프로젝트에서 실제로 틀렸던 것들. 최종 문서에는 정정된 값만 남기고, 정정 사실은 기록으로 남겼습니다.</p>
+  <table style="margin-top:.6em">
+    <thead><tr><th>발견</th><th>원래 서술</th><th>정정</th></tr></thead>
+    <tbody>
+      <tr><td>하한 라벨 전도</td><td>전원 거절 = 0.8799</td><td>0.8799 는 <strong>전원 승인</strong>, 전원 거절은 0.1200</td></tr>
+      <tr><td>Lasso 유효 피처</td><td>6피처 모두 신호</td><td>노이즈 3개는 α=1 에서 계수 0</td></tr>
+      <tr><td>앙상블 우위 범위</td><td>앙상블이 더 낫다</td><td>트리 대비 AUC 만 · LR 대비는 열세</td></tr>
+      <tr><td>회귀 하한 표현</td><td>이론 하한</td><td>생성 노이즈 σ=30 기준 <strong>근사</strong> 하한</td></tr>
+      <tr><td>탐색 프로토콜</td><td>전체 데이터 탐색</td><td>train 만 탐색으로 수정(선택 누수 제거)</td></tr>
+    </tbody>
+  </table>
+  <div class="grid g3" style="margin-top:18px">
+    <div class="card"><div class="k">게이트</div><div class="v good">4 / 4</div><div class="sub">PASS</div></div>
+    <div class="card"><div class="k">미션 원문 항목</div><div class="v good">27 / 27</div><div class="sub">check_mission</div></div>
+    <div class="card"><div class="k">README 대조</div><div class="v good">46 / 46</div><div class="sub">cross_check</div></div>
+  </div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <h2>실행 방법</h2>
+  <pre><code>git clone https://github.com/giyeop-cody/codyssey-A5-1-mission.git
+cd codyssey-A5-1-mission
+pip install -r requirements.txt
+
+# 전체 재생성 (~80초)
+python scripts/run_all.py
+
+# 개별 확인
+python scripts/record_gates.py        # 게이트 4/4 판정
+python scripts/check_mission.py       # 미션 조항 + 자체 항목
+python scripts/cross_check_readme.py  # README 숫자 전수 대조
+python -m pytest -q                   # 18 passed</code></pre>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="card"><div class="k">요구 사항</div><div class="v" style="font-size:1.2em">Python 3.10+</div></div>
+    <div class="card"><div class="k">의존성</div><div class="v" style="font-size:1.05em">sklearn · pandas · numpy · matplotlib</div></div>
+    <div class="card"><div class="k">소요 시간</div><div class="v" style="font-size:1.2em">약 80초</div></div>
+  </div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <h2>재현성 — 같은 명령이 같은 파일을 만든다</h2>
+  <table style="margin-top:.4em">
+    <thead><tr><th>항목</th><th>방법</th><th>확인</th></tr></thead>
+    <tbody>
+      <tr><td>시드 단일 출처</td><td><code>config.py</code> 의 SEED=42</td><td class="good">리터럴 분산 금지 테스트</td></tr>
+      <tr><td>데이터 고정</td><td>data_gen 미수정 + sha256</td><td class="good">일치</td></tr>
+      <tr><td>산출물 고정</td><td>run_all 재실행 후 수치 비교</td><td class="good">드리프트 0</td></tr>
+      <tr><td>문서 일치</td><td>README 46개 재구성</td><td class="good">46/46</td></tr>
+    </tbody>
+  </table>
+  <h3 style="margin-top:1.4em">검증 환경</h3>
+  <table>
+    <thead><tr><th>Python</th><th>scikit-learn</th><th>pandas</th><th>결과</th></tr></thead>
+    <tbody>
+      <tr><td>3.13.16</td><td>1.6.1</td><td>2.2.3</td><td>커밋된 reports 생성 환경</td></tr>
+      <tr><td>3.10.20</td><td>호환 최신</td><td>–</td><td class="good">run_all · 게이트 · 18 passed</td></tr>
+      <tr><td>3.11.2</td><td>1.9.1</td><td>3.1.2</td><td class="good">동일 (부동소수 끝자리만)</td></tr>
+    </tbody>
+  </table>
+  <p class="sub" style="margin-top:.8em"><code>data_facts.json</code> 의 <code>환경</code> 블록만 실행 시점 값을 기록합니다. 나머지 수치 필드는 동일합니다.</p>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <h2>제약과 갭</h2>
+  <table style="margin-top:.4em">
+    <thead><tr><th>요구</th><th>현재 상태</th><th>처리</th></tr></thead>
+    <tbody>
+      <tr><td>범주형 인코딩(요구 3)</td><td>분기 구현·동작 입증, 데이터에 범주형 컬럼 없음</td><td>생성기 수정 금지 → 명세 충돌로 기록</td></tr>
+      <tr><td>SMOTE 또는 class_weight(요구 4)</td><td><code>class_weight='balanced'</code> + 임계 이동</td><td>'또는' 조항 → 충족 · SMOTE 효과 별도 실측</td></tr>
+      <tr><td>XGBoost 또는 RF(요구 4)</td><td>RF + GridSearchCV 12조합</td><td>'또는' 조항 → 충족</td></tr>
+      <tr><td>GridSearch 프로토콜</td><td>train 8,000 만 탐색(B) 채택</td><td>전체 탐색(A)은 재현용으로 보존</td></tr>
+    </tbody>
+  </table>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card">
+      <h3>환경 제약</h3>
+      <p class="sub" style="margin:0">구현 당시 imblearn · xgboost 미설치 → 불균형은 <code>class_weight</code>, 부스팅은 RandomForest 로 대체. 딥러닝 프레임워크는 코드·requirements 어디에도 없습니다.</p>
+    </div>
+    <div class="card">
+      <h3>결론</h3>
+      <p class="sub" style="margin:0">요구 8개 조항 전부 충족 · 게이트 4/4 · 18 passed. 남은 항목은 데이터 생성기 자체의 명세 충돌 1건이며, 수정 금지 조건 때문에 기록으로만 남깁니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <h2>정리 — 이 프로젝트가 증명한 것</h2>
+  <div class="grid g2" style="margin-top:.6em;align-items:start">
+    <div>
+      <ol style="padding-left:1.2em">
+        <li style="margin:.55em 0"><strong>하한을 먼저 잰다.</strong> 규칙(0.5516)이 전원 승인(0.8799)보다 나쁘다는 사실을 먼저 적었습니다.</li>
+        <li style="margin:.55em 0"><strong>비교 조건을 공정하게 만든다.</strong> 규칙과 ML 을 같은 6피처·같은 test 로 다시 비교했습니다.</li>
+        <li style="margin:.55em 0"><strong>가정을 테스트로 바꾼다.</strong> 누수·시드·데이터 고정을 assert 로 고정했습니다.</li>
+        <li style="margin:.55em 0"><strong>실패 지점을 남긴다.</strong> Lasso α=100 의 계수 소멸, RF 의 낮은 재현율을 지우지 않았습니다.</li>
+        <li style="margin:.55em 0"><strong>숫자의 출처를 하나로 만든다.</strong> reports → README 를 스크립트가 대조합니다.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>핵심 수치</h3>
+      <table>
+        <tbody>
+          <tr><td>규칙 acc</td><td>0.5516</td></tr>
+          <tr><td>전원 승인(하한)</td><td>0.8799</td></tr>
+          <tr><td>LR AUC</td><td class="good">0.9505</td></tr>
+          <tr><td>RF test AUC</td><td>0.9418</td></tr>
+          <tr><td>Ridge R²</td><td>0.8607</td></tr>
+          <tr><td>Pipeline CV</td><td>0.9534 ± 0.0023</td></tr>
+          <tr><td>공정 비교 F1</td><td>0.4316 → 0.6785</td></tr>
+          <tr><td>손익분기 L/C</td><td>2.17</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div style="margin:auto 0;text-align:center">
+    <h2 style="font-size:clamp(26px,3.4vw,46px)">감사합니다</h2>
+    <p class="sub" style="margin-top:.4em">A5-1 대출 심사 ML 파이프라인</p>
+    <div class="grid g3" style="margin-top:2em;text-align:left">
+      <div class="card"><div class="k">저장소</div><p style="margin:.3em 0 0;font-size:.95em">github.com/giyeop-cody/<br>codyssey-A5-1-mission</p></div>
+      <div class="card"><div class="k">발표 자료</div><p style="margin:.3em 0 0;font-size:.95em">giyeop-cody.github.io/<br>codyssey-A5-1-mission</p></div>
+      <div class="card"><div class="k">근거 자료</div><p style="margin:.3em 0 0;font-size:.95em">reports/analysis.md<br>reports/gates.json</p></div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <span>A5-1 대출 심사 ML 파이프라인</span>
+  <span><span id="num">1</span> / <span id="tot">20</span> · <span class="hint">← → Space · F 전체화면 · P 인쇄</span></span>
+</footer>
+
+<script>
+(function(){
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const prog = document.getElementById('prog');
+  const num = document.getElementById('num');
+  document.getElementById('tot').textContent = slides.length;
+  let i = 0;
+
+  function show(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    prog.style.width = ((i + 1) / slides.length * 100) + '%';
+    num.textContent = i + 1;
+    if (history.replaceState) history.replaceState(null, '', '#' + (i + 1));
+    slides[i].scrollTop = 0;
+  }
+
+  const fromHash = () => {
+    const h = parseInt(location.hash.replace('#', ''), 10);
+    return Number.isFinite(h) ? h - 1 : 0;
+  };
+
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)) { e.preventDefault(); show(i+1); }
+    else if (['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)) { e.preventDefault(); show(i-1); }
+    else if (e.key === 'Home') { e.preventDefault(); show(0); }
+    else if (e.key === 'End') { e.preventDefault(); show(slides.length-1); }
+    else if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+    else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); window.print(); }
+  });
+
+  // 터치 스와이프
+  let x0 = null;
+  document.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive:true});
+  document.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) show(dx < 0 ? i + 1 : i - 1);
+    x0 = null;
+  }, {passive:true});
+
+  // 클릭으로 이동(좌/우 절반)
+  document.addEventListener('click', e => {
+    if (e.target.closest('a,pre,table,img')) return;
+    show(e.clientX > window.innerWidth * 0.5 ? i + 1 : i - 1);
+  });
+
+  window.addEventListener('hashchange', () => show(fromHash()));
+  show(fromHash());
+})();
+</script>
+</body>
+</html>
