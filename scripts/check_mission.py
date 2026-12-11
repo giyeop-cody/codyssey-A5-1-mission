@@ -37,6 +37,10 @@ def main() -> int:
     facts = j("data_facts.json")
     gates = j("gates.json")
     readme = read(ROOT / "README.md")
+    # 요약 README + 상세 문서 구조: 하한·갭 표는 docs 에 있어도 충족으로 본다.
+    doc_all = readme + "\n" + "\n".join(
+        p.read_text(encoding="utf-8") for p in sorted((ROOT / "docs").glob("*.md"))
+    )
     rules_src = read(ROOT / "src" / "rules.py")
 
     if met is None or reg is None or ens is None:
@@ -79,7 +83,7 @@ def main() -> int:
     )
     check(
         "README 비교표에 하한(전원거절)과 규칙이 함께",
-        "전원 거절" in readme and "규칙" in readme and "전원 승인" in readme,
+        "전원 거절" in doc_all and "규칙" in doc_all and "전원 승인" in doc_all,
     )
 
     # ── 요구 3: 파이프라인 ───────────────────────────────────────────────────
@@ -263,7 +267,8 @@ def main() -> int:
     check(
         "README 갭 표가 비어있지 않다 + 제출 상태 표기",
         "| (구현하며 채운다" not in readme
-        and "제출 상태" in readme and "요구 1~8" in readme, spec=False,
+        and "제출 상태" in readme
+        and "요구 1~8" in doc_all and "갭" in doc_all, spec=False,
     )
     check(
         "learning-map.md 에 단계·게이트 계획이 있다",

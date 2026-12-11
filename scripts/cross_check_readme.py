@@ -1,4 +1,4 @@
-"""README 의 숫자를 reports/*.json 에서 재구성해 전수 대조한다.
+"""README·docs 의 숫자를 reports/*.json 에서 재구성해 전수 대조한다.
 
 목적: README 의 숫자가 하나라도 이 레포의 실행 결과와 어긋나면 붉어진다.
 (원칙: '리포트에 적는 모든 숫자는 이 레포가 실행해서 만든 파일에서만 복사한다')
@@ -98,17 +98,20 @@ def fair_strings() -> dict[str, str]:
 
 def main() -> int:
     quiet = "--quiet" in sys.argv
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    # README + docs 전체를 대상으로 대조한다(요약 README + 상세 문서 구조 지원).
+    sources = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
+    text = "\n".join(p.read_text(encoding="utf-8") for p in sources if p.exists())
+    readme = text
     missing = {k: v for k, v in expected_strings().items() if v not in readme}
     if missing:
         if not quiet:
-            print("README 대조 FAIL — reports 와 어긋나는(또는 빠진) 숫자:")
+            print("문서 대조 FAIL — reports 와 어긋나는(또는 빠진) 숫자:")
             for k, v in missing.items():
                 print(f"  {k}: '{v}' 가 README 에 없다")
-            print("README 표를 reports 기준으로 다시 쓰라.")
+            print("README·docs 표를 reports 기준으로 다시 쓰라.")
         return 1
     if not quiet:
-        print(f"README 대조 PASS — 전부({len(expected_strings())}개) reports/*.json 에서 재구성됨")
+        print(f"문서 대조 PASS — 전부({len(expected_strings())}개) reports/*.json 에서 재구성됨")
     return 0
 
 
