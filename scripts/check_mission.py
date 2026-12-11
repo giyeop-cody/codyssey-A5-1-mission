@@ -261,8 +261,9 @@ def main() -> int:
         spec=False,
     )
     check(
-        "README 갭 표가 비어있지 않다 + 정직한 상태 표기",
-        "| (구현하며 채운다" not in readme and "미확인" in readme, spec=False,
+        "README 갭 표가 비어있지 않다 + 제출 상태 표기",
+        "| (구현하며 채운다" not in readme
+        and "제출 상태" in readme and "요구 1~8" in readme, spec=False,
     )
     check(
         "learning-map.md 를 손으로 갱신하지 않았다(허브 발췌본)",

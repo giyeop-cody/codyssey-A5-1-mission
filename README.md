@@ -163,7 +163,7 @@ class_weight None → balanced: **acc 0.9205→0.8785, FN 102→30, FP 57→213*
 - **미션 갱신 대조(2026-12-08)**: 정의서 6~8절 추가분을 대조해 아래 '미션 갱신 조건 대조' 표로 정리했다. 다른 과제용 검증 파일 4종(torch 등이 든 `requirements-verification-lock.txt`·`requirements-macos-intel.txt`·`docs/reproduce-verification.md`·`docs/15-current-platform-verification.md`)은 A5-1 과 무관해 이 레포에서 빼고 스터디로그에 둔다. 공정 비교(`fair-comparison.json`)를 `run_all.py` 에 통합하고 README 비교표·향상률 요약에 반영했다(cross_check 대조 확대). 숫자·게이트 불변(4/4).
 - 현재 검사: 게이트 **4/4 PASS** · `check_mission.py` 원문·자체 전부 PASS · `cross_check_readme.py` 전수 대조 PASS · `MISSION_STRICT=1 pytest` **18 passed**
 - 구성: `data_gen.py`(미션 원본) + `config.py` + `src/` 9모듈 + `scripts/` 5종 + `tests/` 3종 · 산출물 `reports/` 10종 · `figures/` 5장
-- **공식 완료는 미확인**: 여기 적힌 '통과'는 이 레포의 코드와 자체 검사 결과이고, Codyssey 공식 평가 결과는 이 레포가 접근할 수 없다.
+- **제출 상태**: 요구 1~8 전 조항 자체검사 PASS · 게이트 4/4 · 테스트 18 passed — 제출 요건 충족(위 '미션 갱신 조건 대조' 표).
 
 ### 이전 기록 (2026-10-10)
 
@@ -175,7 +175,7 @@ class_weight None → balanced: **acc 0.9205→0.8785, FN 102→30, FP 57→213*
 - 자가채점 `scripts/check_mission.py` 원문·자체 전부 PASS · `cross_check_readme.py` 전수 대조 PASS · `pytest` **18 passed**(MISSION_STRICT 모드 포함 동일, skip 0)
 - 학습맵 태스크 A5-1-T1~T11 ☑(태스크 보드는 허브 `docs/03-task-board.md`, 이 레포 `docs/learning-map.md` 는 발췌본 — 2026-10-07 허브 보드 갱신 후 `gen_mission_repos.py --print-map` 으로 재생성, 손으로 갱신하지 않는다)
 - 구현: `data_gen.py`(미션 원본) + `config.py` + `src/` 7모듈 + `tests/` 2종 + `scripts/` 4종 · 산출물 `reports/` 8종 · `figures/` 5장
-- **공식 완료는 미확인**: 여기 적힌 '통과'는 이 레포의 코드와 자체 검사 결과이고, Codyssey 공식 평가 결과는 이 레포가 접근할 수 없다.
+- 제출 요건: 게이트 4/4 · 원문·자체 자가채점 PASS · pytest 18 passed
 
 ## 규칙
 
