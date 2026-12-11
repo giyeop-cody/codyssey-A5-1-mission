@@ -386,7 +386,48 @@
   </div>
 </section>
 
-<!-- ══════════ 8. 실제 고객 3명 대조 ══════════ -->
+<!-- ══════════ 8. 판단 모양 시각화 ══════════ -->
+<section class="slide">
+  <div class="wrap">
+    <h2>판단의 모양 — 계단과 곡선</h2>
+    <div class="figs" style="grid-template-columns:1fr">
+      <div class="fig">
+        <img src="figures/06_rule_vs_ml.png" alt="규칙 vs 머신러닝 판단 구조 비교">
+        <div class="t">figures/06_rule_vs_ml.png — 3개 패널</div>
+      </div>
+    </div>
+    <div class="grid g3">
+      <div class="explain">
+        <h3>(a) 규칙은 점프, ML 은 상승</h3>
+        <p class="sub" style="margin:.2em 0"><strong>X축</strong> 연체 이력 횟수, <strong>왼쪽 Y축</strong> 규칙 점수, <strong>오른쪽 Y축</strong> ML 연체확률.</p>
+        <ul style="margin:.3em 0">
+          <li>규칙은 연체 <strong>2회</strong>에서 3점 → 5점으로 <strong>한 번에 뛰어넘습니다</strong>. 0회와 1회는 완전히 똑같이 취급합니다.</li>
+          <li>ML 은 0회→4회로 갈 때 확률이 <strong>0.00 → 0.93</strong> 으로 연속적으로 올라갑니다.</li>
+          <li>임계선(4점, 초록 점선)을 넘는 <strong>순간이 딱 한 곳</strong>에 존재하는 것이 규칙입니다.</li>
+        </ul>
+      </div>
+      <div class="explain">
+        <h3>(b) 고객 #5420 은 왜 거절됐나</h3>
+        <p class="sub" style="margin:.2em 0">규칙 6개 중 <strong>걸린 항목만</strong> 배점을 그린 것입니다.</p>
+        <ul style="margin:.3em 0">
+          <li>신용점수 429 → <strong>3점</strong>, 소비점수 87 → <strong>1점</strong>. 합계 <strong>4점</strong>으로 임계선에 정확히 걸렸습니다.</li>
+          <li>나머지 4개 항목은 <strong>0점</strong> — 부채비율 0.11, 연체이력 0회로 최상위 수준입니다.</li>
+          <li>즉 <strong>좋은 항목이 아무리 많아도 4점을 깎아주지 못합니다.</strong> 이게 규칙의 구조적 한계입니다.</li>
+        </ul>
+      </div>
+      <div class="explain">
+        <h3>(c) 점수가 정수에 몰린다</h3>
+        <p class="sub" style="margin:.2em 0"><strong>X축</strong> 규칙 점수(0~11), <strong>왼쪽 Y축</strong> 고객 수. 오른쪽 작은 그래프는 ML 확률 분포.</p>
+        <ul style="margin:.3em 0">
+          <li>규칙 점수는 <strong>10칸에 전부 몰립니다</strong>. 5점과 6점 사이에 수백 명이 서로 다른데 규칙은 구분하지 못합니다.</li>
+          <li>ML 확률은 0~1 사이에 퍼져 <strong>순서를 만들 수 있습니다</strong>. 그래서 AUC 가 0.9505 로 나옵니다.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ 9. 실제 고객 3명 대조 ══════════ -->
 <section class="slide">
   <div class="wrap">
     <h2>같은 고객, 다른 판정 — test 2,000건 실측</h2>
@@ -406,8 +447,8 @@
       <table>
         <thead><tr><th>고객</th><th>소득</th><th>부채비율</th><th>연체이력</th><th>신용점수</th><th>걸린 규칙</th><th>ML 확률</th><th>실제</th></tr></thead>
         <tbody>
-          <tr><td>#5420 (54세)</td><td>7,150</td><td>0.11</td><td>0회</td><td>429</td><td>R4 (3점)</td><td class="good">0.000</td><td>정상</td></tr>
-          <tr><td>#3650 (20세)</td><td>7,690</td><td>0.41</td><td>0회</td><td>427</td><td>R4 (3점)</td><td class="good">0.000</td><td>정상</td></tr>
+          <tr><td>#5420 (54세)</td><td>7,150</td><td>0.11</td><td>0회</td><td>429</td><td>R4+R6 (4점)</td><td class="good">0.000</td><td>정상</td></tr>
+          <tr><td>#3650 (20세)</td><td>7,690</td><td>0.41</td><td>0회</td><td>427</td><td>R4+R5 (4점)</td><td class="good">0.000</td><td>정상</td></tr>
           <tr><td>#7977 (27세)</td><td>9,013</td><td>0.86</td><td>0회</td><td>439</td><td>R2+R4 (5점)</td><td class="good">0.000</td><td>정상</td></tr>
         </tbody>
       </table>
@@ -416,7 +457,8 @@
     <div class="explain" style="margin-top:.9em">
       <h3>왜 규칙이 틀렸는가</h3>
       <ul style="margin:.2em 0">
-        <li><strong>#5420</strong> — 부채비율 0.11 로 매우 낮고 연체 이력이 0회인데, 신용점수 429 하나 때문에 <strong>3점을 한 번에</strong> 받아 임계 4 를 넘었습니다. 규칙은 다른 항목이 아무리 좋아도 <strong>한 항목의 실패를 상쇄하지 못합니다.</strong></li>
+        <li><strong>#5420</strong> — 부채비율 0.11 · 연체이력 0회인 우량 고객인데, 신용점수 429 로 3점 + 소비점수 87 로 1점을 받아 <strong>정확히 4점</strong>, 임계선에 걸렸습니다. 규칙은 다른 항목이 아무리 좋아도 <strong>한 항목의 실패를 상쇄하지 못합니다.</strong></li>
+        <li><strong>#3650</strong> — 20세라 R5 로 1점, 신용점수 427 로 3점. <strong>정확히 4점</strong>입니다. 나이 20세는 연체 예측에 거의 정보가 없는데도(가중치 −0.0255) 규칙은 1점을 줍니다.</li>
         <li><strong>#7977</strong> — 부채비율 0.86 이 높은 것은 사실이나 연체 이력 0회·소득 9,013 입니다. ML 은 부채비율(+1.29)과 소득(−2.49)을 <strong>함께 계산</strong>해 위험이 낮다고 판단했습니다.</li>
         <li>ML 의 확률이 <strong>0.000</strong> 으로 나온 것은 표준화 후 가중치 합이 매우 크게 음수라는 뜻이며, 이 세 사람은 학습된 결정경계에서 멀리 떨어져 있습니다.</li>
       </ul>
@@ -426,7 +468,7 @@
   </div>
 </section>
 
-<!-- ══════════ 9. 분류 ══════════ -->
+<!-- ══════════ 10. 분류 ══════════ -->
 <section class="slide">
   <div class="wrap">
     <h2>분류 — 불균형 처리의 실제 비용</h2>
@@ -473,7 +515,7 @@
   </div>
 </section>
 
-<!-- ══════════ 10. 그래프 해설 ① ROC ══════════ -->
+<!-- ══════════ 11. 그래프 해설 ① ROC ══════════ -->
 <section class="slide">
   <div class="wrap">
     <h2>그래프 읽기 ① — ROC 곡선</h2>
@@ -506,7 +548,7 @@
   </div>
 </section>
 
-<!-- ══════════ 11. 그래프 해설 ② 혼동행렬 ══════════ -->
+<!-- ══════════ 12. 그래프 해설 ② 혼동행렬 ══════════ -->
 <section class="slide">
   <div class="wrap">
     <h2>그래프 읽기 ② — 혼동행렬</h2>
@@ -543,7 +585,7 @@
   </div>
 </section>
 
-<!-- ══════════ 12. 그래프 해설 ③ α 경로 ══════════ -->
+<!-- ══════════ 13. 그래프 해설 ③ α 경로 ══════════ -->
 <section class="slide">
   <div class="wrap">
     <h2>그래프 읽기 ③ — α 계수 경로</h2>
@@ -577,7 +619,7 @@
   </div>
 </section>
 
-<!-- ══════════ 13. 앙상블 ══════════ -->
+<!-- ══════════ 14. 앙상블 ══════════ -->
 <section class="slide">
   <div class="wrap">
     <h2>앙상블 — "더 좋다"는 비교군에 달려 있다</h2>
@@ -613,7 +655,7 @@
   </div>
 </section>
 
-<!-- ══════════ 14. 그래프 해설 ④ 중요도 + 곡선 ══════════ -->
+<!-- ══════════ 15. 그래프 해설 ④ 중요도 + 곡선 ══════════ -->
 <section class="slide">
   <div class="wrap">
     <h2>그래프 읽기 ④ — 특징 중요도 · 학습 곡선</h2>
@@ -652,7 +694,7 @@
   </div>
 </section>
 
-<!-- ══════════ 15. 공정 비교 ══════════ -->
+<!-- ══════════ 16. 공정 비교 ══════════ -->
 <section class="slide">
   <div class="wrap">
     <h2>공정 비교 — 같은 입력으로 다시 재기</h2>
@@ -676,7 +718,7 @@
   </div>
 </section>
 
-<!-- ══════════ 16. 누수 방지 ══════════ -->
+<!-- ══════════ 17. 누수 방지 ══════════ -->
 <section class="slide">
   <div class="wrap">
     <h2>누수 방지 — 주장 대신 검사</h2>
@@ -715,11 +757,14 @@
   </div>
 </section>
 
-<!-- ══════════ 17. 실행 방법 ══════════ -->
+<!-- ══════════ 18. 실행과 재현 ══════════ -->
 <section class="slide">
   <div class="wrap">
-    <h2>실행 방법</h2>
-    <pre><code>git clone https://github.com/giyeop-cody/codyssey-A5-1-mission.git
+    <h2>실행과 재현</h2>
+    <div class="grid g2">
+      <div>
+        <h3 style="color:var(--accent)">실행 방법</h3>
+<pre><code>git clone https://github.com/giyeop-cody/codyssey-A5-1-mission.git
 cd codyssey-A5-1-mission
 pip install -r requirements.txt
 
@@ -731,30 +776,15 @@ python scripts/record_gates.py        # 게이트 4/4 판정
 python scripts/check_mission.py       # 미션 조항 + 자체 항목
 python scripts/cross_check_readme.py  # README 숫자 전수 대조
 python -m pytest -q                   # 18 passed</code></pre>
-    <div class="grid g3" style="margin-top:12px">
+<div class="grid g3" style="margin-top:12px">
       <div class="card"><div class="k">요구 사항</div><div class="v" style="font-size:1.15em">Python 3.10+</div></div>
       <div class="card"><div class="k">의존성</div><div class="v" style="font-size:1em">sklearn · pandas · numpy · matplotlib</div></div>
       <div class="card"><div class="k">소요 시간</div><div class="v" style="font-size:1.15em">약 80초</div></div>
     </div>
-  </div>
-</section>
-
-<!-- ══════════ 18. 재현성 ══════════ -->
-<section class="slide">
-  <div class="wrap">
-    <h2>재현성 — 같은 명령이 같은 파일을 만든다</h2>
-    <div class="tbl">
-      <table>
-        <thead><tr><th>항목</th><th>방법</th><th>확인</th></tr></thead>
-        <tbody>
-          <tr><td>시드 단일 출처</td><td><code>config.py</code> 의 SEED=42</td><td class="good">리터럴 분산 금지 테스트</td></tr>
-          <tr><td>데이터 고정</td><td>data_gen 미수정 + sha256</td><td class="good">일치</td></tr>
-          <tr><td>산출물 고정</td><td>run_all 재실행 후 수치 비교</td><td class="good">드리프트 0</td></tr>
-          <tr><td>문서 일치</td><td>README 46개 재구성</td><td class="good">46/46</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <h3 style="margin-top:1.2em">검증 환경</h3>
+        </div>
+      <div>
+        <h3 style="color:var(--accent)">재현성 — 같은 명령이 같은 파일을 만든다</h3>
+<h3 style="margin-top:1.2em">검증 환경</h3>
     <div class="tbl">
       <table>
         <thead><tr><th>Python</th><th>scikit-learn</th><th>pandas</th><th>결과</th></tr></thead>
@@ -766,6 +796,8 @@ python -m pytest -q                   # 18 passed</code></pre>
       </table>
     </div>
     <p class="sub" style="margin-top:.7em"><code>data_facts.json</code> 의 <code>환경</code> 블록만 실행 시점 값을 기록합니다. 나머지 수치 필드는 동일합니다.</p>
+        </div>
+    </div>
   </div>
 </section>
 
